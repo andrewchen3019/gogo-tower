@@ -4,7 +4,13 @@ A playable Three.js first-person browser game built from the supplied Lion, bear
 
 ## Play locally
 
-Run `npm run dev` from this directory and open http://127.0.0.1:4173. Use a desktop browser with WebGL, a mouse, and a keyboard. Three.js is vendored in `dist/vendor`, so playing does not require an npm install.
+Use Node.js 22.13 or newer. Run `npm run dev` from this directory and open http://127.0.0.1:4173. Use a desktop browser with WebGL, a mouse, and a keyboard. Three.js is vendored in `dist/vendor`, so playing does not require an npm install.
+
+## Two-player co-op
+
+Choose **Play co-op** and **Host as Lion**. Share the eight-character room code with a friend on the same server. They choose **Join as Mew Mew**. Keep the host tab open. Both players must reach the exit together. Press **E** near a downed partner to revive them. Co-op rooms use SQLite locally and a D1 binding named `DB` in the hosted Worker.
+
+Press **F** to raise or lower your shield. It absorbs damage until its charge runs out and recharges when lowered. Open the backpack with **Tab** to buy up to three grenade payload upgrades for 60, 120, and 220 coins.
 
 ## Controls
 
@@ -13,7 +19,7 @@ Run `npm run dev` from this directory and open http://127.0.0.1:4173. Use a desk
 - R: reload from limited reserve ammunition
 - E: open/close nearby doors or steal the treasure
 - Space: jump (release and press again after landing)
-- Tab: open/close backpack (pauses the game)
+- Tab: open/close backpack (pauses solo play)
 - H: drink a stored potion (+45 health); G: throw a stored grenade
 - M: expand the explored floor map; Escape: pause
 

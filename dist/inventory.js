@@ -1,6 +1,6 @@
 // One potion/grenade is one slot. Rifle rounds stack in packs of 24.
 export const AMMO_STACK=24;
-export const UPGRADE_DEFS={pack:{name:'Expanded backpack',costs:[50,100,180,280],detail:'+6 shared slots per level'},damage:{name:'Rifle power',costs:[75,150,250],detail:'+20% bullet damage per level'},armor:{name:'Reinforced stuffing',costs:[90,170,280],detail:'12% less incoming damage per level'},magazine:{name:'Extended magazine',costs:[65,130,220],detail:'+8 loaded rounds per level'}};
+export const UPGRADE_DEFS={grenade:{name:'Grenade payload',costs:[60,120,220],detail:'+25% blast damage and +0.65m radius per level'},pack:{name:'Expanded backpack',costs:[50,100,180,280],detail:'+6 shared slots per level'},damage:{name:'Rifle power',costs:[75,150,250],detail:'+20% bullet damage per level'},armor:{name:'Reinforced stuffing',costs:[90,170,280],detail:'12% less incoming damage per level'},magazine:{name:'Extended magazine',costs:[65,130,220],detail:'+8 loaded rounds per level'}};
 const integer=(v,max=999999)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
 export function cleanUpgrades(v={}){return Object.fromEntries(Object.entries(UPGRADE_DEFS).map(([k,d])=>[k,integer(v[k],d.costs.length)]));}
 export function capacity(upgrades={}){return 10+6*(upgrades.pack||0);}
