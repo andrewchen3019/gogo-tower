@@ -11,6 +11,7 @@ import {cleanInventory,collectItem,usePotion,consumeGrenade,cleanRun,cleanLoadou
 import {CoopClient} from './coop-client.js';
 import {makeShield,toggleShield,tickShield,absorbShield,grenadeStats} from './combat.js';
 const shield=makeShield();
+let missionStarted=false,roomConnected=false,roomNoticeUntil=0;
 let coop=null,partner=null,partnerModel=null,networkSolids=[],netEvents=[],eventId=0,lastEvent=0,peerId=null,networkReady=true,worldEpoch=0,guestEpoch=-1;
 const $=id=>document.getElementById(id),show=(id,on=true)=>$(id).classList.toggle('hidden',!on),canvas=$('game');
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){show('loading',false);show('fatal');throw e;}
@@ -100,7 +101,7 @@ function start(f=0,mode='new'){if(!coop)playerPaws.traverse(o=>{if(o.isMesh)o.ma
 function pause(){if(state!=='playing')return;fieldAudio.silence();state='paused';firing=false;keys.clear();saveRun();show('pause');document.exitPointerLock?.();}
 function resume(){state='playing';show('pause',false);show('inventory',false);lock();}
 function openBag(){if(state==='inventory'){resume();return;}if(state!=='playing')return;state='inventory';fieldAudio.silence();firing=false;keys.clear();saveRun();updateHUD();show('inventory');document.exitPointerLock?.();}
-function mainMenu(){$('restart-floor').disabled=false;$('retry').disabled=false;$('pause').querySelector('h2').textContent='Mission paused.';networkReady=true;if(coop){coop.close();clearLevel();world=null;coop=null;partner=null;partnerModel?.removeFromParent();partnerModel=null;show('coop-status',false);}fieldAudio.silence();$('damage-flash').style.opacity=0;$('damage-number').style.opacity=0;if(world&&!victory&&state!=='ended')saveRun();state='menu';document.exitPointerLock?.();show('menu');show('header');for(const id of ['hud','pause','end','gallery','inventory'])show(id,false);keys.clear();firing=false;show('continue',!!savedRun||checkpoint>1);$('continue').innerHTML='CONTINUE · <span>'+(checkpoint===0?'OUTDOOR APPROACH':'FLOOR '+checkpoint)+'</span>';}
+function mainMenu(){missionStarted=false;roomConnected=false;show('room-home',false);$('restart-floor').disabled=false;$('retry').disabled=false;$('pause').querySelector('h2').textContent='Mission paused.';networkReady=true;if(coop){coop.close();clearLevel();world=null;coop=null;partner=null;partnerModel?.removeFromParent();partnerModel=null;show('coop-status',false);}fieldAudio.silence();$('damage-flash').style.opacity=0;$('damage-number').style.opacity=0;if(world&&!victory&&state!=='ended')saveRun();state='menu';document.exitPointerLock?.();show('menu');show('header');for(const id of ['hud','pause','end','gallery','inventory'])show(id,false);keys.clear();firing=false;show('continue',!!savedRun||checkpoint>1);$('continue').innerHTML='CONTINUE · <span>'+(checkpoint===0?'OUTDOOR APPROACH':'FLOOR '+checkpoint)+'</span>';}
 function drinkPotion(){if(health<=0||!['playing','inventory'].includes(state))return;const result=usePotion(inventory,health);if(result.used){health=result.health;sound('clear');notify('HEALTH POTION · +45 STUFFING');saveRun();updateHUD();}else if(health>=100)notify('HEALTH FULL · POTION KEPT IN YOUR PACK');else notify('NO HEALTH POTIONS · SEARCH THE ROOMS');}
 $('start').onclick=()=>start(0);$('continue').onclick=()=>start(checkpoint,'continue');$('pause-button').onclick=pause;$('resume').onclick=resume;$('restart-floor').onclick=()=>start(floor,'retry');$('quit').onclick=mainMenu;$('end-quit').onclick=mainMenu;$('gallery-back').onclick=mainMenu;document.querySelector('.brand').onclick=e=>{e.preventDefault();mainMenu();};$('retry').onclick=()=>start(victory?0:floor,victory?'new':'retry');$('sensitivity').oninput=e=>sensitivity=Number(e.target.value);$('bag-button').onclick=openBag;$('bag-close').onclick=resume;$('use-potion').onclick=drinkPotion;$('equip-grenade').onclick=()=>{resume();throwGrenade();};
 function finish(won){if(coop?.role==='host')emitNet('finish',{won});fieldAudio.silence();victory=won;state='ended';document.exitPointerLock?.();show('end');show('inventory',false);firing=false;keys.clear();$('end-eyebrow').textContent=won?'OPERATION COMPLETE':'MISSION INTERRUPTED';$('end-title').textContent=won?'Small lion. Big legend.':'A little unstuffed.';$('end-copy').textContent=won?`The Treasure of Doom is yours. ${kills} enemies defeated in this run.`:`${floor===0?'The checkpoint':'Floor '+floor} got the better of Lion. Retry with your floor-entry supplies. Use H to drink a stored potion, or breach a wall to escape.`;$('retry').textContent=won?'PLAY AGAIN':'RETRY THIS FLOOR';if(won&&!coop){checkpoint=1;savedRun=null;try{localStorage.removeItem('gogo-run-v2');localStorage.removeItem('gogo-floor-v1');}catch{}}else saveRun();}
@@ -183,12 +184,12 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('mousedown',e=>{if(e.target.closest('button,a,input'))return;if(state==='playing'&&e.button===0){firing=true;if(!document.pointerLockElement)lock();}if(state==='gallery'||state==='playing'){dragging=true;lastX=e.clientX;lastY=e.clientY;}});window.addEventListener('mouseup',()=>{firing=false;dragging=false;});window.addEventListener('mousemove',e=>{if(state==='playing'&&(document.pointerLockElement===canvas||dragging)){const dx=document.pointerLockElement?e.movementX:e.clientX-lastX,dy=document.pointerLockElement?e.movementY:e.clientY-lastY;yaw-=dx*.002*sensitivity;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*.002*sensitivity));}if(state==='gallery'&&dragging)galleryAngle+=(e.clientX-lastX)*.008;lastX=e.clientX;lastY=e.clientY;});window.addEventListener('wheel',e=>{if(state==='gallery')galleryDistance=Math.max(3.5,Math.min(12,galleryDistance+e.deltaY*.006));},{passive:true});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='playing')pause();});window.addEventListener('blur',()=>{if(state==='playing')pause();keys.clear();firing=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause();});window.addEventListener('beforeunload',()=>{if(world&&!victory)saveRun();});window.addEventListener('contextmenu',e=>{if(state==='playing')e.preventDefault();});
 window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);for(const c of [camera,menuCamera,galleryCamera]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}});
-let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05),time=now/1000;last=now;if(state==='menu'){menuCamera.position.set(89+Math.sin(time*.08)*3,43,124);menuCamera.lookAt(menuTarget);beams.forEach((b,i)=>b.rotation.z=Math.sin(time*.2+i*2)*.4+(i?.3:-.3));menuLion.rotation.y=.3+Math.sin(time*.2)*.08;renderer.render(menuScene,menuCamera);}else if(state==='gallery'){if(!dragging)galleryAngle+=dt*.13;galleryModel.rotation.y=galleryAngle;const target=new THREE.Vector3(innerWidth>850?.8:.3,modelName==='tower'?1.6:1.15,0);galleryCamera.position.set(target.x,2.15,galleryDistance*(innerWidth<550?1.4:1));galleryCamera.lookAt(target);renderer.render(galleryScene,galleryCamera);}else{if(state==='playing'||(coop&&['paused','inventory'].includes(state)))update(dt,time);renderer.render(gameScene,camera);}}
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05),time=now/1000;last=now;if(state==='menu'||state==='room'){menuCamera.position.set(89+Math.sin(time*.08)*3,43,124);menuCamera.lookAt(menuTarget);beams.forEach((b,i)=>b.rotation.z=Math.sin(time*.2+i*2)*.4+(i?.3:-.3));menuLion.rotation.y=.3+Math.sin(time*.2)*.08;renderer.render(menuScene,menuCamera);}else if(state==='gallery'){if(!dragging)galleryAngle+=dt*.13;galleryModel.rotation.y=galleryAngle;const target=new THREE.Vector3(innerWidth>850?.8:.3,modelName==='tower'?1.6:1.15,0);galleryCamera.position.set(target.x,2.15,galleryDistance*(innerWidth<550?1.4:1));galleryCamera.lookAt(target);renderer.render(galleryScene,galleryCamera);}else{if(state==='playing'||(coop&&['paused','inventory'].includes(state)))update(dt,time);renderer.render(gameScene,camera);}}
 setupCoop();mainMenu();requestAnimationFrame(animate);show('loading',false);
 
 function emitNet(kind,data){if(coop?.role!=='host')return;netEvents.push({id:++eventId,kind,...data,epoch:worldEpoch});if(netEvents.length>500)netEvents.shift();}
 function playerState(){return{p:pos.toArray(),yaw,health,shield:shield.active,energy:shield.energy,eventAck:lastEvent,floor,kit:loadout(),epoch:coop?.role==='guest'?guestEpoch:worldEpoch};}
-function captureCoop(){if(coop.role==='guest')return playerState();return{...playerState(),seed:runSeed,ended:state==='ended',won:victory,epoch:worldEpoch,enemies:enemies.map(e=>({id:e.id,p:e.model.position.toArray(),yaw:e.model.rotation.y,hp:e.hp,alive:e.alive,pace:e.pace})),surfaces:world.surfaces.map((s,i)=>[i,s.cells.flatMap((c,j)=>c.hp<c.max?[[j,Math.max(0,c.hp)]]:[])]).filter(s=>s[1].length),doors:world.doors.map(d=>[d.open,d.direction]),broken:networkSolids.flatMap((o,i)=>!o.parent?[i]:[]),barrels:barrels.map(b=>b.exploded),loot:pickups.map(({id,type,x,y,z,quantity})=>({id,type,x,y:y||0,z,quantity})),events:netEvents};}
+function captureCoop(){if(!missionStarted)return{lobby:true,ready:true,started:false};if(coop.role==='guest')return playerState();return{...playerState(),started:true,seed:runSeed,ended:state==='ended',won:victory,epoch:worldEpoch,enemies:enemies.map(e=>({id:e.id,p:e.model.position.toArray(),yaw:e.model.rotation.y,hp:e.hp,alive:e.alive,pace:e.pace})),surfaces:world.surfaces.map((s,i)=>[i,s.cells.flatMap((c,j)=>c.hp<c.max?[[j,Math.max(0,c.hp)]]:[])]).filter(s=>s[1].length),doors:world.doors.map(d=>[d.open,d.direction]),broken:networkSolids.flatMap((o,i)=>!o.parent?[i]:[]),barrels:barrels.map(b=>b.exploded),loot:pickups.map(({id,type,x,y,z,quantity})=>({id,type,x,y:y||0,z,quantity})),events:netEvents};}
 function validPartner(s){return s&&Array.isArray(s.p)&&s.p.length===3&&s.p.every(n=>Number.isFinite(n)&&Math.abs(n)<10000)&&Number.isFinite(s.health)&&s.health>=0&&s.health<=100&&Number.isInteger(s.floor)&&s.floor>=0&&s.floor<=100;}
 function enemyTarget(e){e.targetGuest=false;if(coop?.role==='host'&&partner?.health>0&&partner.floor===floor){const other=new THREE.Vector3(...partner.p);if(health<=0||e.model.position.distanceTo(other)<e.model.position.distanceTo(pos)){e.targetGuest=true;return other;}}return pos;}
 function updatePartner(dt,time){if(!coop||!partnerModel||!partner)return;partnerModel.visible=partner.floor===floor;const target=new THREE.Vector3(...partner.p);target.y-=1.65;const moving=partnerModel.position.distanceTo(target)>.03;partnerModel.position.lerp(target,1-Math.exp(-dt*12));partnerModel.rotation.y=partner.yaw+Math.PI;partnerModel.rotation.z=partner.health<=0?Math.PI/2:0;partnerModel.getObjectByName('shield').visible=!!partner.shield;const tag=partnerModel.getObjectByName('name-tag');tag.lookAt(camera.position);partnerModel.userData.legs?.forEach((l,i)=>l.rotation.x=moving?Math.sin(time*12+i*Math.PI)*.6:0);partnerModel.userData.arms?.forEach((a,i)=>a.rotation.x=moving?Math.sin(time*12+i*Math.PI)*.3:0);}
@@ -196,6 +197,12 @@ function updateGuestEffects(dt){for(let i=projectiles.length-1;i>=0;i--){const p
 let reviveGrace=0,guestLastFire=0,guestLastGrenade=0;
 function receiveCoop(result){
  if(!coop)return;
+ roomConnected=!!result.connected;
+ updateRoomHome();
+ if(!missionStarted){
+  if(coop.role==='guest'&&result.state.started===true&&validPartner(result.state))enterCoopMission();
+  else return;
+ }
  if(coop.role==='host'){
   if(peerId!==result.peerId){peerId=result.peerId;coop.ack=0;netEvents=[];partner=null;}
   if(validPartner(result.state))partner=result.state;
@@ -239,14 +246,42 @@ function handleGuestAction(a){
  }else if(a.kind==='drop'){const item=a.item;if(item&&['ammo','grenades','potions'].includes(item.type)&&Number.isInteger(item.quantity)&&item.quantity>0&&item.quantity<25&&!pickups.some(p=>p.id===item.id)){pickup({id:String(item.id).slice(0,80),type:item.type,quantity:item.quantity,x:gp.x,y:gp.y-1.65,z:gp.z,availableAt:elapsed+2});}
  }else if(a.kind==='treasure'&&floor===100&&!boss?.alive&&treasure&&gp.distanceTo(treasure.position)<2.6)finish(true);
 }
+function updateRoomHome(status){
+ if(!coop||missionStarted)return;
+ const host=coop.role==='host';
+ $('room-lion-state').textContent=host||roomConnected?'Joined':'Connecting…';
+ $('room-mew-state').textContent=!host||roomConnected?'Joined':'Waiting for friend';
+ $('room-start').disabled=!host||!roomConnected;
+ $('room-start').textContent=host?'START MISSION':'WAITING FOR LION TO START';
+ if(Date.now()<roomNoticeUntil&&status!=='closed')return;
+ $('room-home-status').textContent=status==='closed'?'This room has closed. Leave and create a new room.':roomConnected?(host?'Both players are here. Start when you’re ready.':'You’re both here. Lion can start the mission.'):'Share the code or invite link with your friend.';
+}
+function enterCoopMission(){
+ missionStarted=true;
+ show('room-home',false);
+ show('coop-status');
+ start(0);
+}
 function setupCoop(){
+ $('room-leave').onclick=mainMenu;
+ $('room-start').onclick=()=>{if(coop?.role==='host'&&roomConnected&&!missionStarted)enterCoopMission();};
+ const copyInvite=async(link)=>{
+  if(!coop)return;
+  const url=new URL(location.href);url.searchParams.set('room',coop.code);
+  const value=link?url.href:coop.code;
+  try{await navigator.clipboard.writeText(value);roomNoticeUntil=Date.now()+3000;$('room-home-status').textContent=link?'Invite link copied. Send it to your friend.':'Room code copied.';}
+  catch{roomNoticeUntil=Date.now()+8000;$('invite-code').value=value;$('invite-code').focus();$('invite-code').select();$('room-home-status').textContent='Copy the selected invite using your keyboard.';}
+ };
+ $('room-copy-code').onclick=()=>copyInvite(false);
+ $('room-copy-link').onclick=()=>copyInvite(true);
+
  $('coop-open').onclick=()=>show('coop-lobby');$('coop-close').onclick=()=>show('coop-lobby',false);
  const requested=new URLSearchParams(location.search).get('room');if(requested){$('room-code').value=requested.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);show('coop-lobby');}
  $('coop-status').onclick=async()=>{if(!coop)return;const url=new URL(location.href);url.searchParams.set('room',coop.code);try{await navigator.clipboard.writeText(url.href);notify('INVITE LINK COPIED');}catch{notify('ROOM CODE: '+coop.code,6);}};
  const launch=async(code)=>{
   $('coop-host').disabled=$('coop-join').disabled=true;$('coop-message').textContent='Connecting to your mission…';
-  const client=new CoopClient({capture:captureCoop,receive:receiveCoop,status:status=>{if(coop!==client)return;networkReady=status==='connected';$('coop-status').textContent='ROOM '+client.code+' · '+(client.role==='host'?'LION':'MEW MEW')+'\n'+(status==='connected'?(partner?'PARTNER '+Math.ceil(partner.health)+' HP · CLICK TO COPY INVITE':'SYNCHRONIZING…'):status==='waiting'?'WAITING FOR YOUR PARTNER · CLICK TO COPY INVITE':status==='closed'?'ROOM CLOSED · RETURN TO HEADQUARTERS':status.toUpperCase()+' · MISSION HELD');}});
-  try{await client.open(code);coop=client;playerPaws.traverse(o=>{if(o.isMesh)o.material=plush(client.role==='guest'?0xc7954d:0xe6d1a0);});partner=null;peerId=null;netEvents=[];lastEvent=eventId=0;guestEpoch=-1;networkReady=false;start(0);partnerModel=createCoopAvatar(client.role==='host'?'mew':'lion');partnerModel.visible=false;gameScene.add(partnerModel);show('coop-lobby',false);show('coop-status');$('pause').querySelector('h2').textContent='Co-op controls.';$('pause').querySelector('.modal > p:not(.eyebrow)').textContent='The mission continues while your pack or controls are open. Keep this tab open; leaving closes your connection.';$('restart-floor').disabled=true;$('retry').disabled=true;client.start();}
+  const client=new CoopClient({capture:captureCoop,receive:receiveCoop,status:status=>{if(coop!==client)return;networkReady=status==='connected';roomConnected=networkReady;updateRoomHome(status);$('coop-status').textContent='ROOM '+client.code+' · '+(client.role==='host'?'LION':'MEW MEW')+'\n'+(status==='connected'?(partner?'PARTNER '+Math.ceil(partner.health)+' HP · CLICK TO COPY INVITE':'SYNCHRONIZING…'):status==='waiting'?'WAITING FOR YOUR PARTNER · CLICK TO COPY INVITE':status==='closed'?'ROOM CLOSED · RETURN TO HEADQUARTERS':status.toUpperCase()+' · MISSION HELD');}});
+  try{await client.open(code);coop=client;playerPaws.traverse(o=>{if(o.isMesh)o.material=plush(client.role==='guest'?0xc7954d:0xe6d1a0);});partner=null;peerId=null;netEvents=[];lastEvent=eventId=0;guestEpoch=-1;networkReady=false;missionStarted=false;roomConnected=false;state='room';document.exitPointerLock?.();show('menu',false);show('header',false);show('hud',false);show('room-home');$('invite-code').value=client.code;updateRoomHome();partnerModel=createCoopAvatar(client.role==='host'?'mew':'lion');partnerModel.visible=false;gameScene.add(partnerModel);show('coop-lobby',false);show('coop-status',false);$('pause').querySelector('h2').textContent='Co-op controls.';$('pause').querySelector('.modal > p:not(.eyebrow)').textContent='The mission continues while your pack or controls are open. Keep this tab open; leaving closes your connection.';$('restart-floor').disabled=true;$('retry').disabled=true;client.start();}
   catch(error){client.close();coop=null;$('coop-message').textContent=error.message;}
   finally{$('coop-host').disabled=$('coop-join').disabled=false;}
  };

@@ -17,3 +17,16 @@
 .pack-modal{max-width:960px}.pack-wallet button{padding:10px 14px;font-size:11px}.pack-wallet{flex-wrap:wrap}.pack-grid article p{font-size:13px}.pack-grid h3{font-size:28px}.pack-heading h2{font-size:48px}.pack-modal .eyebrow{margin-top:0}
 
 .coop-portraits{display:flex;align-items:center;justify-content:center;height:110px;gap:24px}.coop-portraits img{width:90px;height:110px;object-fit:contain}.coop-portraits span{color:#dfc58c;font-size:28px}.room-label{display:block;margin:20px 0 8px;font-size:12px;letter-spacing:.12em}#room-code{box-sizing:border-box;width:100%;padding:13px;background:#182821;border:1px solid #53634f;color:#fff;font:600 20px monospace;text-transform:uppercase;text-align:center;letter-spacing:.12em;margin-bottom:8px}#coop-message{font-size:14px;min-height:42px}#coop-status{position:absolute;top:136px;left:30px;font:600 12px monospace;color:#9fe7d9;max-width:330px;white-space:pre-line;line-height:1.6;pointer-events:auto;cursor:pointer}#shield-glow{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 15px #69dce966;border:3px solid #a5eafa66;transition:opacity .15s}.abilities{flex-wrap:wrap;max-width:600px}.model-tabs{flex-wrap:wrap}#coop-lobby .modal{max-height:90vh;overflow:auto}@media(max-width:700px){#coop-status{top:170px;left:16px;font-size:10px}.coop-portraits{height:70px}.coop-portraits img{height:70px}}
+
+#room-home{z-index:80;background:rgba(9,19,18,.92);pointer-events:auto;overflow:auto;padding:24px}
+.room-home-card{width:min(580px,100%);margin:auto;text-align:center}
+.room-home-card h2{font-size:clamp(26px,5vw,40px);margin:10px 0 26px}
+.room-home-card label{display:block;color:#c8d7ca;letter-spacing:.15em;font-size:14px}
+#invite-code{display:block;box-sizing:border-box;width:100%;text-align:center;font:700 clamp(26px,6vw,44px) monospace;letter-spacing:.12em;color:#ffe4a5;background:#1e3029;border:1px solid #91a48b;border-radius:8px;padding:20px 8px;margin:10px 0 14px;user-select:all}
+.room-copy-actions{display:flex;gap:12px}.room-copy-actions button{flex:1}
+.room-players{display:flex;gap:18px;margin:28px 0 12px}.room-players article{flex:1;background:#18271f;border:1px solid #405248;border-radius:10px;padding:16px}
+.room-players img{height:110px;width:100%;object-fit:contain}.room-players strong{display:block;font-size:23px;margin-top:8px}.room-players span{font-size:12px;color:#b2c2b4;letter-spacing:.15em}.room-players p{font-size:15px;color:#b8e6cc;margin-bottom:0}
+#room-home-status{min-height:42px;color:#d4dfd2;font-size:16px}#room-start{width:100%}#room-leave{display:block;margin:15px auto}#room-start:disabled{opacity:.45;cursor:not-allowed}
+
+#coop-status{top:180px}
+@media(max-width:700px){#coop-status{top:210px}}
