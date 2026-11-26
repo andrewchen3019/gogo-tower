@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addDistrict} from './district.js';
 import {MazeWorld} from './world.js';
 import {box,ell,cylinder,mesh,mat,label,createTower} from './models.js';
 import {seededRandom} from './layout.js';
@@ -41,7 +42,8 @@ export class ExteriorWorld extends MazeWorld{
   for(const x of [-39,39])for(const z of [22,55,96]){cylinder(root,steel,[x,3.5,z],.08,.12,7);box(root,steel,[x+(x<0?1:-1),7,z],[2,.08,.08]);ell(root,new THREE.MeshBasicMaterial({color:0xffdc9c}),[x+(x<0?2:-2),6.95,z],[.3,.08,.2]);const l=new THREE.PointLight(0xffd49c,34,23,1.6);l.position.set(x,6.7,z);root.add(l);}
   for(const x of [-36,36]){const spot=new THREE.SpotLight(0xd4e7ea,190,100,.35,.6,1.2);spot.position.set(x,9,19);spot.target.position.set(0,0,65);root.add(spot,spot.target);this.searchlights.push(spot);}
   const moon=ell(root,new THREE.MeshBasicMaterial({color:0xf6e8bc}),[-75,112,-130],[4,4,4]);const stars=new THREE.BufferGeometry(),points=[];const rand=seededRandom(99);for(let i=0;i<250;i++)points.push((rand()-.5)*400,35+rand()*150,-100-rand()*150);stars.setAttribute('position',new THREE.Float32BufferAttribute(points,3));root.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xb9ced5,size:.17})));
-  for(let i=0;i<20;i++){const x=(i%2?1:-1)*(65+this.rand()*65),z=-35-this.rand()*80,h=12+this.rand()*30;box(root,mat(0x283a44),[x,h/2,z],[10,h,10]);}
+  addDistrict(this);
+  for(let i=0;i<0;i++){const x=(i%2?1:-1)*(65+this.rand()*65),z=-35-this.rand()*80,h=12+this.rand()*30;box(root,mat(0x283a44),[x,h/2,z],[10,h,10]);}
  }
  height(x,z){return Math.abs(x)<=60&&z>=-24&&z<=142?0:null;}
  ceilingAt(){return Infinity;}

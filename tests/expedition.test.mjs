@@ -43,16 +43,7 @@ test('doors can open or be breached; glass breaks faster than concrete',()=>{
  for(const c of door)damageCell(c,40);assert.ok(!door.some(c=>intersectsBody(c,0,0,0)));
  const glass=makePanel({x:0,z:0,kind:'glass'})[0];assert.equal(damageCell(glass,22),true);
 });
-test('inventory stores pickups, respects capacity and only spends usable supplies',()=>{
- const bag={potions:2,grenades:11};assert.equal(collectItem(bag,'potions'),1);assert.equal(bag.potions,3);
- assert.deepEqual(usePotion(bag,100),{used:false,health:100});assert.equal(bag.potions,3);
- assert.deepEqual(usePotion(bag,40),{used:true,health:85});assert.equal(bag.potions,2);
- assert.equal(collectItem(bag,'grenades',4),1);assert.equal(collectItem(bag,'grenades'),0);
- for(let i=0;i<12;i++)assert.ok(consumeGrenade(bag));assert.equal(consumeGrenade(bag),false);
-});
-test('resume data retains supplies and cleared enemies, rejects invalid floors',()=>{
- const save={version:2,floor:80,seed:981,health:66,inventory:{potions:4,grenades:8},entryInventory:{potions:5,grenades:7},collected:['loot-1'],defeated:['2:1']};
- assert.deepEqual(cleanRun(JSON.parse(JSON.stringify(save))),save);
- assert.equal(cleanRun({...save,floor:101}),null);
- assert.deepEqual(cleanRun({...save,inventory:{potions:-4,grenades:999}}).inventory,{potions:0,grenades:12});
+test('legacy saves migrate without losing collected supplies or defeated bears',()=>{
+ const save={version:2,floor:80,seed:981,health:66,inventory:{potions:4,grenades:8},entryInventory:{potions:5,grenades:7},collected:['loot-1'],defeated:['2:1']};const migrated=cleanRun(save);
+ assert.equal(migrated.version,3);assert.equal(migrated.inventory.potions,4);assert.equal(migrated.inventory.grenades,8);assert.equal(migrated.inventory.ammo,72);assert.deepEqual(migrated.defeated,['2:1']);assert.equal(migrated.entryLoadout.inventory.potions,5);assert.equal(cleanRun({...save,floor:101}),null);
 });

@@ -27,5 +27,5 @@ test('walking into the upper landing advances floors without an interaction key'
  assert.equal(reachesNextFloor(100,{x:22,z:-20},5.4),false);assert.equal(reachesNextFloor(1,{x:22,z:-20},0),false);assert.equal(reachesNextFloor(1,{x:18,z:-20},5.4),false);
 });
 test('outdoor progress is resumable as level zero without invalidating interior saves',()=>{
- const s={version:2,floor:0,seed:55,health:77,inventory:{potions:3,grenades:2},entryInventory:{potions:2,grenades:3},collected:[],defeated:['gate:0']};assert.deepEqual(cleanRun(s),s);assert.equal(cleanRun({...s,floor:-1}),null);assert.equal(cleanRun({...s,floor:25}).floor,25);
+ const s={version:2,floor:0,seed:55,health:77,inventory:{potions:3,grenades:2},entryInventory:{potions:2,grenades:3},collected:[],defeated:['gate:0']};assert.equal(cleanRun(s).floor,0);assert.deepEqual(cleanRun(s).defeated,s.defeated);assert.equal(cleanRun({...s,floor:-1}),null);assert.equal(cleanRun({...s,floor:25}).floor,25);
 });
