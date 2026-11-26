@@ -1,0 +1,6 @@
+export const CAPACITY={potions:12,grenades:12};
+export function cleanInventory(value={}){return{potions:Math.max(0,Math.min(12,Math.floor(Number(value.potions)||0))),grenades:Math.max(0,Math.min(12,Math.floor(Number(value.grenades)||0)))};}
+export function collectItem(inventory,type,quantity=1){if(!(type in CAPACITY))return 0;const added=Math.max(0,Math.min(quantity,CAPACITY[type]-inventory[type]));inventory[type]+=added;return added;}
+export function usePotion(inventory,health){if(inventory.potions<1||health>=100||health<=0)return{used:false,health};inventory.potions--;return{used:true,health:Math.min(100,health+45)};}
+export function consumeGrenade(inventory){if(inventory.grenades<=0)return false;inventory.grenades--;return true;}
+export function cleanRun(value){if(!value||value.version!==2||!Number.isInteger(value.floor)||value.floor<1||value.floor>100||!Number.isInteger(value.seed))return null;return{version:2,floor:value.floor,seed:value.seed>>>0,health:Math.max(0,Math.min(100,Number(value.health)||0)),inventory:cleanInventory(value.inventory),entryInventory:cleanInventory(value.entryInventory||value.inventory),collected:Array.isArray(value.collected)?value.collected.filter(v=>typeof v==='string').slice(0,100):[],defeated:Array.isArray(value.defeated)?value.defeated.filter(v=>typeof v==='string').slice(0,100):[]};}

@@ -1,1 +1,14 @@
-{"name":"gogo-tower","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node server.mjs","check":"node --check dist/game.js && node --check dist/models.js && node --check dist/rules.js","test":"node --test tests/*.test.mjs"},"dependencies":{"three":"0.170.0"}}
+{
+  "name": "gogo-tower",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "check": "node --check dist/game.js && node --check dist/models.js && node --check dist/effects.js && node --check dist/world.js && node --check dist/layout.js && node --check dist/inventory.js && node --check dist/voxels.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

@@ -1,40 +1,54 @@
 # Gogo Tower — Treasure of Doom
 
-A playable Three.js first-person browser game built from the supplied Lion, bear soldier, Gogo, tower, and corridor references. All characters and the tower are actual procedural 3D meshes, with plush textures, fur geometry, facial details, equipment, and downloadable GLB exports in the model viewer.
+A playable Three.js first-person browser game built from the supplied Lion, bear soldier, Gogo, tower, and corridor references. All characters and the tower are procedural 3D meshes with plush textures, fur, facial details, equipment, and downloadable GLB exports in the model viewer.
 
 ## Play locally
 
-Run `npm run dev` from this directory and open http://127.0.0.1:4173. A modern desktop browser with WebGL, a mouse, and a keyboard is recommended. Three.js is vendored in `dist/vendor`, so playing does not require an npm install. Fonts have local system fallbacks.
+Run `npm run dev` from this directory and open http://127.0.0.1:4173. Use a desktop browser with WebGL, a mouse, and a keyboard. Three.js is vendored in `dist/vendor`, so playing does not require an npm install.
 
 ## Controls
 
 - WASD / arrow keys: move; Shift: sprint
 - Mouse: aim; left click / hold: fire
 - R: reload (unlimited reserve ammunition)
-- G: throw grenade (three per floor; additional pickups)
+- E: open/close nearby doors, enter the next floor at the upper stair landing, or steal the treasure
+- Tab: open/close backpack (pauses the game)
+- H: drink a stored potion (+45 health); G: throw a stored grenade
 - Q: roar, stunning nearby enemies for four seconds
-- E: use the unlocked elevator or steal the treasure
-- Escape: pause
+- M: expand the explored floor map; Escape: pause
 
-If a browser blocks pointer lock, drag to aim. Each floor saves a checkpoint in browser local storage. Returning to that floor restores health, ammunition, and grenades. The save is device/browser specific.
+If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack holds 12 potions and 12 grenades. Health and items carry between floors; ammunition reloads on entry. Potions are not spent at full health.
 
-## Campaign and destruction
+## Campaign, maze, and patrols
 
-100 sequential floors across five visual zones. Each floor must be cleared before the elevator unlocks. Floor 100 contains Gogo, two guards, and the Treasure of Doom. Defeat all defenders and interact with the treasure to win.
+100 sequential floors across five visual zones. Each floor has 30 connected rooms across a 48 × 40 metre footprint, plus a two-flight switchback stairwell. Doors connect real rooms. Every floor has a route from the entrance to the stairwell. Exterior windows show the surrounding skyline and can shatter.
 
-Grenades and explosive barrels use radial damage falloff, dynamic flash lighting, layered flame and smoke, ballistic fragments, sparks, expanding blast rings, scorch/crack decals, and distance-based camera shake. Concrete barricades break into debris. Character hits expose stuffing and produce fabric particles; defeated enemies collapse. Walls retain visual impact damage, while the building shell remains structurally intact. This is an arcade simulation, not a full structural destruction solver. Floors are procedurally varied rather than 100 individually authored environments.
+New runs randomize the maze, squad count, squad positions, and supplies. Bears patrol together, animate their legs while moving, open doors, run toward sightings and gunfire, and use walkable wall breaches. Guards also patrol both stair flights and their landing. You can fight or evade patrols to reach the stairs. Floor 100 contains Gogo and the Treasure of Doom: defeat Gogo, then approach the treasure and press E.
+
+A browser-local save retains the floor, layout seed, health, backpack, collected items, and defeated enemies. Continue returns Lion to that floor's entrance; wall damage, opened doors, and patrol positions reset. Restarting a floor or continuing after defeat restores its entry supplies and full health. Saves are specific to the browser/device.
+
+## Damage and effects
+
+Walls and doors consist of damageable sections. Repeated bullets remove sections, and nearby explosions blast larger openings. Removed sections no longer block movement or bullets, and sufficiently large breaches become patrol routes. Glass panes shatter on impact; cover props and explosive barrels can break.
+
+Explosions include radial damage falloff, cover attenuation, dynamic flash lighting, fire, smoke, ballistic fragments, sparks, expanding rings, scorch marks, and camera shake. Plush characters expose stuffing when hit and collapse when defeated. This is an arcade destruction simulation: ceilings, floor slabs, and the tower's supporting structure do not collapse. Floors are generated rather than individually authored.
 
 ## Model viewer
 
-Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, scroll to zoom, toggle wireframe, or download each model as GLB, including embedded textures. Models are artistic 3D interpretations of the provided single-view references, not photogrammetry scans. Characters use articulated mesh groups for in-game animation; the exported models are static meshes, not skinned production rigs.
+Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, scroll to zoom, toggle wireframe, or download each model as GLB with embedded textures. Models interpret the supplied single-view references; they are not photogrammetry scans. Characters use articulated mesh groups for in-game animation; GLB exports are static meshes.
 
-## Source
+## Source and verification
 
-- `dist/models.js`: reusable character, weapon, treasure, and tower builders
-- `dist/game.js`: world generation, campaign, controls, AI, audio, gallery, and combat
-- `dist/effects.js`: particle simulation, blasts, impact marks, and debris
-- `dist/rules.js`: progression, damage falloff, checkpoint validation
-- `dist/index.html`, `dist/style.css`: menus and heads-up display
-- `tests/rules.test.mjs`: meaningful progression and blast falloff checks
+- `dist/models.js`: character, weapon, treasure, and tower builders
+- `dist/game.js`: campaign, controls, squad AI, inventory integration, audio, gallery, and combat
+- `dist/world.js`: rooms, doors, windows, stairs, destructible geometry, lighting, and map
+- `dist/layout.js`: seeded layout generation, navigation graph, and stair support heights
+- `dist/voxels.js`: collision and damage math
+- `dist/inventory.js`: inventory, consumption, and save validation
+- `dist/effects.js`: particles, explosions, impact marks, and debris
+- `dist/rules.js`: enemy difficulty, blast falloff, checkpoint validation
+- `dist/index.html`, `dist/style.css`: menus, backpack, and heads-up display
 
-Run `npm run check` and `npm test` to validate syntax and gameplay rules. Third-party library license: `dist/vendor/LICENSE-three.txt`. Reference artwork remains the user's supplied material.
+Run `npm run check` and `npm test`. Regression checks cover connectivity for 300 layouts spanning all 100 floors, spawn variation, stair continuity, collision holes, doors, glass, inventory, and save validation. Local browser integration checks additionally exercised actual wall raycasts, grenade explosions, patrol movement/door opening, player stair traversal and floor transition, pickups, health use, and Gogo/treasure completion. These checks do not represent a manual playthrough of every floor.
+
+Third-party library license: `dist/vendor/LICENSE-three.txt`. Reference artwork remains the user's supplied material.
