@@ -38,7 +38,7 @@ export async function relay(request,env){
   if(!Number.isSafeInteger(body.ack)||body.ack<0)return json({error:'Invalid acknowledgement'},400);
   await db.prepare('UPDATE coop_rooms SET host_state=?,host_seq=?,ack=MAX(ack,?),host_seen=?,expires=? WHERE code=? AND host_seq < ?').bind(JSON.stringify(body.state),body.seq,body.ack,now,now+7200000,code,body.seq).run();
  }else{
-  if(!Array.isArray(body.actions)||body.actions.length>80||body.actions.some(a=>!validSeq(a.seq)||!['fire','grenade','door','loot','drop','revive','treasure'].includes(a.kind)))return json({error:'Invalid actions'},400);
+  if(!Array.isArray(body.actions)||body.actions.length>80||body.actions.some(a=>!validSeq(a.seq)||!['fire','grenade','door','loot','drop','revive','treasure','retry'].includes(a.kind)))return json({error:'Invalid actions'},400);
   await db.prepare('UPDATE coop_rooms SET guest_state=?,guest_actions=?,guest_seq=?,guest_seen=? WHERE code=? AND guest_seq < ?').bind(JSON.stringify(body.state),JSON.stringify(body.actions),body.seq,now,code,body.seq).run();
  }
  room=await db.prepare('SELECT * FROM coop_rooms WHERE code=?').bind(code).first();
