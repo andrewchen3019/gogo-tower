@@ -1,3 +1,4 @@
+import {ROOM_TYPES,departmentFor} from './departments.js';
 // Deterministic geometry and navigation; a new run supplies a fresh random seed.
 export const COLS=6, ROWS=5, CELL=8, WIDTH=48, DEPTH=40;
 export const ENTRY=24, STAIR_ROOM=5;
@@ -10,7 +11,7 @@ export function floorHeight(x,z){
   if(z<=-30)return 2.7;
   if(x<19.7)return Math.max(0,Math.min(2.7,(-z-21)*.3));
   if(x>20.3)return 2.7+Math.max(0,Math.min(2.7,(z+30)*.3));
-  return null;
+  return z>=-21?0:null;
  }
  if(x>=20.3&&x<=23.7&&z>=-21&&z<=-18.5)return 5.4;
  if(x>=-24&&x<=24&&z>=-20&&z<=20)return 0;
@@ -19,19 +20,22 @@ export function floorHeight(x,z){
 // Pick the correct walkable surface when the upper landing overlaps the ground floor.
 export function supportHeight(x,z,currentY=0){const h=floorHeight(x,z);if(x>=20.3&&x<=23.7&&z>=-20&&z<=-18.5&&currentY<3)return 0;return h;}
 export function generateLayout(floor,seed){
- const rand=seededRandom(seed),integer=(a,b)=>a+Math.floor(rand()*(b-a+1));
- const rooms=Array.from({length:30},(_,id)=>({id,...center(id),style:integer(0,4)}));
+ const department=departmentFor(Math.max(1,floor));
+ const rand=seededRandom((seed^Math.imul(floor,0x9e3779b1))>>>0),integer=(a,b)=>a+Math.floor(rand()*(b-a+1));
+ const types=[...ROOM_TYPES];for(let i=types.length-1;i>0;i--){const j=integer(0,i);[types[i],types[j]]=[types[j],types[i]];}
+ const place=(type,id)=>{const at=types.indexOf(type);[types[id],types[at]]=[types[at],types[id]];};place('reception',ENTRY);place(floor===100?'vault':'security',STAIR_ROOM);
+ const rooms=Array.from({length:30},(_,id)=>({id,...center(id),type:types[id],style:integer(0,7),rotation:integer(0,3),accent:department.accent,variant:integer(0,9999)}));
  const edges=[];for(let id=0;id<30;id++){const c=id%6,r=Math.floor(id/6);if(c<5)edges.push({id:`${id}-${id+1}`,a:id,b:id+1,x:center(id).x+4,z:center(id).z,axis:'z',type:'wall'});if(r<4)edges.push({id:`${id}-${id+6}`,a:id,b:id+6,x:center(id).x,z:center(id).z+4,axis:'x',type:'wall'});}
  const seen=new Set([ENTRY]),stack=[ENTRY];while(stack.length){const at=stack[stack.length-1],options=edges.filter(e=>(e.a===at&&!seen.has(e.b))||(e.b===at&&!seen.has(e.a)));if(!options.length){stack.pop();continue;}const edge=options[integer(0,options.length-1)],next=edge.a===at?edge.b:edge.a;edge.type=rand()<.68?'door':'open';seen.add(next);stack.push(next);}
- for(const e of edges)if(e.type==='wall'&&rand()<.18)e.type=rand()<.5?'door':'open';
+ for(const e of edges)if(e.type==='wall'&&rand()<department.loops)e.type=rand()<.5?'door':'open';
  edges.find(e=>e.id==='18-24').type='open';edges.find(e=>e.id==='24-25').type='door';
  const safeRooms=new Set([ENTRY,18,25]);const candidates=rooms.filter(r=>!safeRooms.has(r.id)&&r.id!==STAIR_ROOM);
  const groups=[];const groupCount=integer(3,4)+Math.floor(Math.min(80,floor)/40);const available=[...candidates];
  for(let i=0;i<groupCount;i++){const r=available.splice(integer(0,available.length-1),1)[0];groups.push({id:i,room:r.id,count:integer(2,floor<40?3:4),stairs:false});}
  groups.push({id:groups.length,room:STAIR_ROOM,count:integer(1,3),stairs:true});
  const loot=[{id:'entry-potion',type:'potions',x:-21.8,z:17.8},{id:'entry-grenades',type:'grenades',x:-21.8,z:14.5}];
- for(let i=0;i<9;i++){const room=rooms[integer(0,29)];loot.push({id:'loot-'+i,type:i%3===0?'grenades':'potions',x:room.x+(rand()<.5?-2.3:2.3),z:room.z+(rand()<.5?-2.3:2.3)});}
- return{floor,seed,rooms,edges,groups,loot};
+ for(let i=0;i<9;i++){const room=rooms[integer(0,29)];loot.push({id:'loot-'+i,type:i%3===0?'grenades':'potions',x:room.x+(rand()<.5?-.8:.8),z:room.z+(rand()<.5?-.8:.8)});}
+ return{floor,seed,department,rooms,edges,groups,loot};
 }
 export function createNavigation(layout){
  const nodes=new Map(),links=new Map();function add(node){nodes.set(node.id,node);links.set(node.id,new Set());}function link(a,b){links.get(a).add(b);links.get(b).add(a);}

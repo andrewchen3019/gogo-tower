@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "check": "node --check dist/game.js && node --check dist/models.js && node --check dist/effects.js && node --check dist/world.js && node --check dist/layout.js && node --check dist/inventory.js && node --check dist/voxels.js",
+    "check": "node --check dist/game.js && node --check dist/models.js && node --check dist/effects.js && node --check dist/world.js && node --check dist/layout.js && node --check dist/inventory.js && node --check dist/voxels.js && node --check dist/rooms.js && node --check dist/departments.js && node --check dist/exterior.js && node --check dist/movement.js",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
