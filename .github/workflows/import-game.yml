@@ -1,0 +1,40 @@
+name: Import verified game assets
+on:
+  push:
+    paths:
+      - '.github/workflows/import-game.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact tested assets
+        shell: python
+        run: |
+          import pathlib, hashlib, urllib.request
+          assets = [{"path":"dist/assets/audio/answer.wav","sha256":"50a00cf96c67ab05503747976c8bba7388c7d5bfe44a8f29bbe08c3f56a86f1b"},{"path":"dist/assets/audio/contact.wav","sha256":"2df4bfbb8a546cbb87cd3cda68b8a23485d65bedb83ab6183b9627b27f590732"},{"path":"dist/assets/audio/down.wav","sha256":"a7629866ba9e02d4ab52e9e1b7ad7d3a0df4c375305505889c630285970f9e60"},{"path":"dist/assets/audio/flank.wav","sha256":"799d5e6692a2ff16e643c0c669be1869791180943b5ef8050ba3093f07266c6a"},{"path":"dist/assets/audio/hit.wav","sha256":"9a99e63f5f091180889df36ab6d0842c1d25b5171e0014608b17256ba0513b06"},{"path":"dist/assets/audio/search.wav","sha256":"b394b74d60051125f77f701ec90e4156430d22c59b9ab22dbcd2568bfa05304f"},{"path":"dist/assets/bears.png","sha256":"02f721895c2a7254fd51063900ecbe0eb67fc4cd38d7bd3c1917c0a007f37b0e"},{"path":"dist/assets/gogo.png","sha256":"bd6d3b3c0b476c1de982a3e6e95c102e9c268a1a31c81b9fdebeb40e08eb2f24"},{"path":"dist/assets/lion.png","sha256":"20126b0470a5e818dc9b111140cbac946c19418658026084e8814575f5015eb0"},{"path":"dist/assets/satellite-ground.jpg","sha256":"e897ab51c4067b2a5ce0f9d1da0a60340bc4dfe56b5833f07e059047a9073481"},{"path":"dist/vendor/three.module.js","sha256":"ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"}]
+          base = 'https://gogo-tower-treasure-of-doom.fruitycello4.chatgpt.site/'
+          for asset in assets:
+              path = pathlib.Path(asset['path'])
+              data = urllib.request.urlopen(base + asset['path'][5:], timeout=120).read()
+              assert hashlib.sha256(data).hexdigest() == asset['sha256'], 'Checksum mismatch: ' + str(path)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(data)
+              print('Verified', path)
+      - name: Verify game
+        run: |
+          npm run check
+          npm test
+      - name: Commit complete game assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/assets dist/vendor
+          if ! git diff --cached --quiet; then
+            git commit -m "Add verified game images, satellite terrain, audio, and engine"
+            git push origin HEAD:main
+          fi
