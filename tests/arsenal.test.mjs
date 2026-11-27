@@ -42,3 +42,16 @@ test('bear dialogue is varied, radio templates fill in, and lines do not repeat 
  assert.equal(fill(RADIO_CONTACT[0],{me:'Bravo',room:'kitchen'}),'Bravo to all units! Contact in the kitchen! Lion spotted, over!');
  const p=new LinePicker();let prev=null;for(let i=0;i<40;i++){const l=p.pick('search',LINES.search);assert.notEqual(l,prev);prev=l;}
 });
+import {PROPS,partsOf} from '../dist/furnish.js';
+import {intersectsBody,makePanel,damageCell} from '../dist/voxels.js';
+import {capacity} from '../dist/inventory.js';
+test('a ducking lion fits under desks and tables and through low breaches; standing does not',()=>{
+ for(const kind of ['workstation','table_round','table_long','workbench','cubicle']){const top=partsOf({kind,x:0,z:0,rot:0}).find(p=>p.y0>0);assert.ok(top,kind);const cell={x:top.x,y:(top.y0+top.h)/2,z:top.z,sx:top.w,sy:top.h-top.y0,sz:top.d,hp:Infinity};
+  assert.equal(intersectsBody(cell,top.x,top.z,0,.32,.85),false,kind);assert.equal(intersectsBody(cell,top.x,top.z,0,.32,1.8),true,kind);}
+ const wall=makePanel({x:0,z:0});for(const c of wall)if(Math.abs(c.x)<.7&&c.y<1.1)damageCell(c,999);
+ assert.equal(wall.some(c=>intersectsBody(c,0,0,0,.3,.85)),false);assert.equal(wall.some(c=>intersectsBody(c,0,0,0,.3,1.8)),true);
+});
+test('the backpack starts with 16 slots and armor survives a save',()=>{
+ assert.equal(capacity({}),16);const base={version:3,floor:3,seed:1,health:80,...cleanLoadout({}),entryLoadout:cleanLoadout({}),pickups:[{id:'drop-armor-1:0',type:'armor',x:0,z:0,y:0,quantity:25}],collected:[],defeated:[]};
+ assert.equal(cleanRun({...base,armor:40}).armor,40);assert.equal(cleanRun({...base,armor:0}).armor,undefined);assert.equal(cleanRun({...base,armor:400}).armor,100);assert.equal(cleanRun(base).pickups[0].type,'armor');
+});

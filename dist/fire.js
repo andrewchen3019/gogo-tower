@@ -30,7 +30,7 @@ export class FireSystem{
    // Flicker: sprites rise, swell and fade on staggered cycles.
    const grow=Math.min(1,f.age*2.5)*(Number.isFinite(f.fuel)&&f.fuel<3?Math.max(.15,f.fuel/3):1);
    for(const s of f.sprites){const u=s.userData,t=(this.time*u.rate+u.phase)%1,size=f.size*u.scale*grow;s.position.set(u.ox*(1-t*.5),size*.45+t*size*.9,u.oz*(1-t*.5));s.scale.set(size*(1-t*.45)*(.85+.15*Math.sin(this.time*17+u.phase*9)),size*1.6*(1-t*.3),1);}
-   f.smoke-=dt;if(f.smoke<=0){f.smoke=.22+Math.random()*.2;this.effects.smoke(f.pos.clone().add(new THREE.Vector3((Math.random()-.5)*f.size*.6,f.size*1.4,(Math.random()-.5)*f.size*.6)),.6+f.size*.9,2.6+Math.random()*1.5);}
+   f.smoke-=dt;if(f.smoke<=0){f.smoke=.38+Math.random()*.3;this.effects.smoke(f.pos.clone().add(new THREE.Vector3((Math.random()-.5)*f.size*.6,f.size*1.4,(Math.random()-.5)*f.size*.6)),.4+f.size*.6,2+Math.random()*1.2);}
    f.ember-=dt;if(f.ember<=0){f.ember=.12+Math.random()*.3;this.effects.particle(f.pos.clone().add(new THREE.Vector3((Math.random()-.5)*f.size,f.size*.6,(Math.random()-.5)*f.size)),new THREE.Vector3((Math.random()-.5)*1.4,1.5+Math.random()*2.5,(Math.random()-.5)*1.4),.01+Math.random()*.015,0xffb04a,.6+Math.random()*.8,true);}
    if(!f.visual&&ctx.world){
     if(f.item){const item=f.item;ctx.world.charItem?.(item,dt/Math.max(4,item.fuel));if(f.fuel<=0&&!item.destroyed){ctx.world.destroyItem(item,'fire');f.item=null;f.fuel=14+Math.random()*10;f.size*=.6;f.pos.y=.15;f.group.position.copy(f.pos);}else if(item.destroyed){f.item=null;f.fuel=Math.min(f.fuel,10);f.pos.y=.15;f.group.position.copy(f.pos);}}
@@ -41,7 +41,7 @@ export class FireSystem{
    if(Number.isFinite(f.fuel)&&f.fuel<=0)this.remove(i);
   }
   // Light pool follows the fires nearest the listener.
-  const p=ctx.player?.pos;if(p){const list=[...this.fires].sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p));this.lights.forEach((l,i)=>{const f=list[i];if(!f){l.intensity=0;return;}l.position.copy(f.pos).setY(f.pos.y+f.size*.8);l.intensity=(5+f.size*7)*(.75+.25*Math.sin(this.time*23+i*2)+.1*Math.sin(this.time*61+i));l.distance=6+f.size*5;});}
+  const p=ctx.player?.pos;if(p){const list=[...this.fires].sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p));this.lights.forEach((l,i)=>{const f=list[i];if(!f){l.intensity=0;return;}l.position.copy(f.pos).setY(f.pos.y+f.size*.8);l.intensity=(3+f.size*4.5)*(.75+.25*Math.sin(this.time*23+i*2)+.1*Math.sin(this.time*61+i));l.distance=6+f.size*5;});}
  }
  spread(f,ctx){
   const reach=.5+f.size*.75,world=ctx.world;
@@ -52,8 +52,8 @@ export class FireSystem{
   for(const s of world.surfaces){if(s.hinge||s.kind==='glass')continue;const b=s.bounds;if(f.pos.x+1.5<b.minX||f.pos.x-1.5>b.maxX||f.pos.z+1.5<b.minZ||f.pos.z-1.5>b.maxZ)continue;for(let i=0;i<s.cells.length;i++){const c=s.cells[i];if(c.hp>0&&!c.char&&Math.abs(c.x-f.pos.x)<1.2&&Math.abs(c.z-f.pos.z)<1.2&&c.y<f.pos.y+f.size*2.4&&Math.random()<.25)s.scorch(i,.75);}}
  }
  heat(f,dt,ctx){
-  const r=.45+f.size*.55;
+  const r=.3+f.size*.45;
   for(const e of ctx.enemies||[]){if(!e.alive||e.model===f.follow)continue;const p=e.model.position;if(Math.hypot(p.x-f.pos.x,p.z-f.pos.z)<r+(e.boss?.5:.25)&&Math.abs(p.y-(f.pos.y-f.size*.4))<1.6)ctx.heatEnemy?.(e,16*f.size,dt);}
-  const pl=ctx.player;if(pl&&!f.follow&&Math.hypot(pl.pos.x-f.pos.x,pl.pos.z-f.pos.z)<r+.25&&Math.abs(pl.feet-(f.pos.y-f.size*.4))<1.4)ctx.heatPlayer?.(14*Math.min(1.6,f.size),dt);
+  const pl=ctx.player;if(pl&&!f.follow&&Math.hypot(pl.pos.x-f.pos.x,pl.pos.z-f.pos.z)<r+.25&&Math.abs(pl.feet-(f.pos.y-f.size*.4))<1.4)ctx.heatPlayer?.(8*Math.min(1.4,f.size),dt);
  }
 }

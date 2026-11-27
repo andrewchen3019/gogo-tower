@@ -46,3 +46,9 @@
 .weapon-grid h4{margin:0;font:600 20px 'Barlow Condensed',sans-serif;color:#f0e6c8}
 .weapon-grid p{margin:0;font-size:12px;color:#b5bfac;flex:1}
 .weapon-grid small{font-size:9px;letter-spacing:1.3px;color:var(--gold)}
+
+.armor-bar{height:3px;margin-top:3px;background:#ffffff14}
+.armor-bar i{display:block;height:100%;width:0;background:#8fc3e0;transition:width .2s}
+#armor-value{color:#8fc3e0;font-weight:600;margin-left:6px}
+#crouch-state.on{color:#141b19;background:var(--gold);padding:0 6px}
+#crouch-state.on kbd{color:#141b19;border-color:#141b19}

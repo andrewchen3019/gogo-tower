@@ -31,7 +31,7 @@ const BUILD={
  generator(k){k.B(k.trim,[0,.55,0],[2.4,1.1,1.8]);const m=k.C(k.steel,[0,1.3,0],.6,.6,1.9);m.rotation.z=Math.PI/2;for(let i=0;i<8;i++)k.B(k.black,[-.95+i*.27,.6,.91],[.08,.7,.02]);k.B(k.accent,[.9,1.6,.6],[.35,.25,.05]);k.C(k.steel,[-.9,1.75,-.6],.1,.1,.4);},
  target(k){k.B(k.steel,[0,1,0],[.07,2,.07]);k.B(k.steel,[0,.03,0],[1.1,.06,.25]);const d=mesh(k.g,new THREE.CircleGeometry(.55,24),k.white,[0,1.8,.04]);d.userData.keep=false;for(const r of [.36,.2,.07])mesh(k.g,new THREE.RingGeometry(r-.025,r,24),mat(r<.1?0xbb5545:0x292f30),[0,1.8,.05+r*.01]);},
  weapon_rack(k){k.B(k.trim,[0,1.1,-.15],[2,2.2,.3]);for(let i=0;i<5;i++){k.B(k.black,[-.8+i*.4,1.4,.05],[.1,1.1,.1]);k.B(k.wood,[-.8+i*.4,.95,.05],[.16,.32,.12]);}k.B(k.steel,[0,.4,.1],[1.9,.06,.4]);},
- workbench(k){k.B(k.wood,[0,.92,0],[2.2,.1,1]);for(const x of [-1,1])k.B(k.steel,[x,.45,0],[.08,.9,.9]);k.B(k.steel,[0,.3,0],[2,.05,.9]);k.B(k.trim,[0,1.5,-.45],[2.1,1,.06]);for(let i=0;i<6;i++)k.B(k.steel,[-.8+i*.32,1.5,-.4],[.05,.4,.04]);k.B(k.accent,[.6,1.05,.1],[.5,.2,.35]);},
+ workbench(k){k.B(k.wood,[0,.92,0],[2.2,.1,1]);for(const x of [-1,1])k.B(k.steel,[x,.45,0],[.08,.9,.9]);k.B(k.trim,[0,1.5,-.45],[2.1,1,.06]);for(let i=0;i<6;i++)k.B(k.steel,[-.8+i*.32,1.5,-.4],[.05,.4,.04]);k.B(k.accent,[.6,1.05,.1],[.5,.2,.35]);},
  lab_bench(k){k.B(k.white,[0,.96,0],[2.6,.08,1]);k.B(k.trim,[0,.45,0],[2.5,.9,.9]);for(let i=0;i<5;i++){k.C(mat(i%2?0x78aaa0:0x9b9bc1,.2),[-.9+i*.45,1.15,-.1],.08,.12,.3);k.C(k.white,[-.9+i*.45,1.35,-.1],.035,.035,.12);}k.B(k.black,[.9,1.12,.25],[.4,.25,.3]);},
  washer(k){k.B(k.white,[0,.55,0],[.9,1.1,.9]);const drum=mesh(k.g,new THREE.TorusGeometry(.28,.06,12,24),k.steel,[0,.52,.46]);mesh(k.g,new THREE.CircleGeometry(.24,24),mat(0x2d424d,.15,.4),[0,.52,.461]);k.B(k.black,[0,.98,.45],[.7,.1,.02]);},
  stall(k){k.B(k.trim,[0,1.05,.72],[1.3,1.9,.05]);for(const x of [-.63,.63])k.B(k.trim,[x,1.05,0],[.05,1.9,1.5]);k.B(k.white,[0,.42,-.4],[.42,.38,.55]);const s=mesh(k.g,new THREE.TorusGeometry(.2,.04,8,20),k.white,[0,.62,-.35]);s.rotation.x=Math.PI/2;k.B(k.steel,[.4,1.1,.75],[.03,.14,.03]);},
@@ -83,7 +83,7 @@ export function renderProp(world,prop){
  (BUILD[prop.kind]||BUILD.crates)(k);
  batchDetails(g);if(def.h<1.3)g.traverse(o=>{if(o.isMesh)o.castShadow=false;});
  const item={id:prop.id,kind:prop.kind,prop,group:g,colliders:[],hp:Math.round(55+def.fuel*2.2),fuel:def.fuel,burn:0,x:prop.x,z:prop.z,y:def.h*.6,h:def.h,radius:Math.max(def.w,def.d)/2,room:prop.room,flammable:true,destroyed:false};
- for(const p of partsOf(prop)){const c=box(world.root,mat(0x000000),[p.x,p.h/2,p.z],[p.w,p.h,p.d]);c.visible=false;c.castShadow=c.receiveShadow=false;c.userData.obstacle={x:p.x,y:p.h/2,z:p.z,sx:p.w,sy:p.h,sz:p.d,hp:Infinity,max:Infinity};c.userData.roomProp=true;c.userData.item=item;world.targets.push(c);world.solids.push(c);item.colliders.push(c);}
+ for(const p of partsOf(prop)){const sy=p.h-p.y0,cy=p.y0+sy/2;const c=box(world.root,mat(0x000000),[p.x,cy,p.z],[p.w,sy,p.d]);c.visible=false;c.castShadow=c.receiveShadow=false;c.userData.obstacle={x:p.x,y:cy,z:p.z,sx:p.w,sy,sz:p.d,hp:Infinity,max:Infinity};c.userData.roomProp=true;c.userData.item=item;world.targets.push(c);world.solids.push(c);item.colliders.push(c);}
  world.items.push(item);return item;
 }
 // Signs, finishes and identity for each room or corridor.

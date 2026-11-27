@@ -20,11 +20,12 @@ Press **F** to raise or lower your shield. It absorbs damage until its charge ru
 - R: reload from limited reserve ammunition
 - E: open/close nearby doors or steal the treasure
 - Space: jump (release and press again after landing)
+- C (hold): duck. Ducking Lion is 0.85 m tall: he fits through low wall breaches and under desks, tables and workbenches, where tabletops block incoming fire. Bears notice a ducking Lion from closer. He stands up again only where there is headroom.
 - Tab: open/close backpack (pauses solo play)
 - H: drink a stored potion (+45 health); G: throw a stored grenade
 - M: enlarge the bear map; Escape: pause
 
-If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack starts with 10 shared slots. One potion, one grenade, or a stack of up to 24 reserve rounds consumes a slot; coins and loaded rounds do not. Health, loaded ammunition, reserves, coins, and upgrades carry between floors without refilling. Potions are not spent at full health.
+If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack starts with 16 shared slots. One potion, one grenade, or a stack of up to 24 reserve rounds consumes a slot; coins and loaded rounds do not. Health, loaded ammunition, reserves, coins, and upgrades carry between floors without refilling. Potions are not spent at full health.
 
 ## Campaign, floor plans, and patrols
 
@@ -50,7 +51,7 @@ Every weapon has its own magazine and draws from the shared reserve. Buy weapons
 
 ## Fire
 
-Grenades, barrels and Gogo's blasts start fires. Grenade and barrel fires burn for the rest of the floor. Fire spreads to nearby furniture, doors, scenery and barrels but not through walls. Burning objects char, then collapse into embers. Doors burn away, opening new routes. Bears and Lion catch fire when they stand in flames; burning bears panic and take damage over time. Fires light the room, scorch walls and fill it with smoke.
+Grenades, barrels and Gogo's blasts start fires. Grenade and barrel fires in open floor space burn for the rest of the floor. A blast against a wall leaves only a small, short fire set back from the breach, so the hole stays passable. Brief contact with flames costs a little health; you catch fire only if you linger. Fire spreads to nearby furniture, doors, scenery and barrels but not through walls. Burning objects char, then collapse into embers. Doors burn away, opening new routes. Bears and Lion catch fire when they stand in flames; burning bears panic and take damage over time. Fires light the room, scorch walls and fill it with smoke.
 
 ## Bear map and radio
 
@@ -60,9 +61,9 @@ Bears talk to each other in person and over walkie-talkies. Squads trade varied 
 
 ## Coins, supplies, and upgrades
 
-Collect coins in rooms and from defeated soldiers. Open the backpack with Tab to buy expanded capacity (+6 shared slots per level, up to 34), weapon power (+20% damage per level), armor (12% multiplicative damage reduction per level), magazine extensions, bear map range, grenade payload, and new weapons. The same menu sells ammunition, potions, and grenades. Purchases require enough coins and space; failed purchases spend nothing. Individual items or ammo stacks can be dropped to make room.
+Collect coins in rooms and from defeated soldiers. Open the backpack with Tab to buy expanded capacity (+6 shared slots per level, up to 40), weapon power (+20% damage per level), armor (12% multiplicative damage reduction per level), magazine extensions, bear map range, grenade payload, and new weapons. The same menu sells ammunition, potions, and grenades. Purchases require enough coins and space; failed purchases spend nothing. Individual items or ammo stacks can be dropped to make room.
 
-Lion begins with 24 loaded rounds and 72 in reserve. Reloading moves existing rounds into the magazine. Defeated bears leave 18–30 rounds and coins; upstairs drops remain on the appropriate landing. Full backpacks leave supplies on the ground, and partial ammo pickups retain their remaining quantity. Bears fire 3–5-round bursts at 0.115-second intervals, with faster projectiles and 9–14 damage per hit before armor.
+Lion begins with 24 loaded rounds and 72 in reserve. Reloading moves existing rounds into the magazine. Defeated bears leave 18–30 rounds and coins, and sometimes a health potion or an armor vest (+25 armor; Gogo drops 100). Armor absorbs 60% of incoming damage until it runs out and carries between floors; upstairs drops remain on the appropriate landing. Full backpacks leave supplies on the ground, and partial ammo pickups retain their remaining quantity. Bears fire 3–5-round bursts at 0.115-second intervals, with faster projectiles and 9–14 damage per hit before armor.
 
 ## Outdoor imagery and audio
 

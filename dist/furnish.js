@@ -3,7 +3,7 @@
 // Local frame: the prop's back faces -z (against a wall) and its front faces +z.
 // parts: [centerX, centerZ, width, depth, height]
 export const PROPS={
- workstation:{w:1.9,d:1.7,h:1.1,parts:[[0,-.4,1.9,.9,1.08],[0,.5,.6,.6,1.15]],fuel:26},
+ workstation:{w:1.9,d:1.7,h:1.1,parts:[[0,-.4,1.9,.9,1.08,.94],[0,.5,.6,.6,1.15]],fuel:26},
  desk_exec:{w:2.3,d:2,h:1.1,parts:[[0,-.45,2.3,1,1.08],[0,.6,.72,.72,1.35]],fuel:34},
  cabinet:{w:1.3,d:.65,h:2.5,fuel:30},
  filing:{w:.9,d:.7,h:1.4,fuel:20},
@@ -14,8 +14,8 @@ export const PROPS={
  armchair:{w:.95,d:.95,h:1,fuel:18},
  plant:{w:.7,d:.7,h:1.4,fuel:12},
  planter:{w:1.6,d:1.6,h:1.6,fuel:22},
- table_round:{w:2.5,d:2.5,h:1,parts:[[0,0,1.2,1.2,.95],[-.98,0,.52,.52,1.1],[.98,0,.52,.52,1.1],[0,-.98,.52,.52,1.1],[0,.98,.52,.52,1.1]],fuel:30},
- table_long:{w:3.4,d:2.6,h:1,parts:[[0,0,3.2,1.15,.95],[-1.1,-.98,.52,.52,1.1],[0,-.98,.52,.52,1.1],[1.1,-.98,.52,.52,1.1],[-1.1,.98,.52,.52,1.1],[0,.98,.52,.52,1.1],[1.1,.98,.52,.52,1.1]],fuel:38},
+ table_round:{w:2.5,d:2.5,h:1,parts:[[0,0,1.2,1.2,.97,.88],[-.98,0,.52,.52,1.1],[.98,0,.52,.52,1.1],[0,-.98,.52,.52,1.1],[0,.98,.52,.52,1.1]],fuel:30},
+ table_long:{w:3.4,d:2.6,h:1,parts:[[0,0,3.2,1.15,.97,.88],[-1.1,-.98,.52,.52,1.1],[0,-.98,.52,.52,1.1],[1.1,-.98,.52,.52,1.1],[-1.1,.98,.52,.52,1.1],[0,.98,.52,.52,1.1],[1.1,.98,.52,.52,1.1]],fuel:38},
  bed:{w:1.25,d:2.15,h:.9,fuel:30},
  bunk:{w:1.25,d:2.15,h:2.2,fuel:40},
  lockers:{w:2,d:.6,h:2.2,fuel:16},
@@ -23,7 +23,7 @@ export const PROPS={
  generator:{w:2.4,d:1.8,h:1.9,fuel:24},
  target:{w:1.2,d:.3,h:2.3,fuel:10},
  weapon_rack:{w:2,d:.6,h:2.2,fuel:16},
- workbench:{w:2.2,d:1,h:1,fuel:28},
+ workbench:{w:2.2,d:1,h:1,parts:[[0,0,2.2,1,.98,.86]],fuel:28},
  lab_bench:{w:2.6,d:1,h:1.05,fuel:22},
  washer:{w:.9,d:.9,h:1.1,fuel:12},
  stall:{w:1.3,d:1.5,h:2.1,fuel:14},
@@ -40,7 +40,7 @@ export const PROPS={
  weights:{w:1.4,d:2.2,h:1.1,fuel:12},
  console:{w:2.4,d:1,h:1.2,fuel:22},
  map_table:{w:2.4,d:1.6,h:1,fuel:26},
- cubicle:{w:2.2,d:2.2,h:1.5,parts:[[0,-1.05,2.2,.1,1.5],[-1.05,0,.1,2.2,1.5],[.1,-.62,1.9,.76,1.02],[.2,.4,.58,.58,1.12]],fuel:30},
+ cubicle:{w:2.2,d:2.2,h:1.5,parts:[[0,-1.05,2.2,.1,1.5],[-1.05,0,.1,2.2,1.5],[.1,-.62,1.9,.76,1.05,.94],[.2,.4,.58,.58,1.12]],fuel:30},
  seats:{w:3.2,d:.7,h:1,fuel:24},
  podium:{w:.9,d:.7,h:1.25,fuel:10},
  copier:{w:1.2,d:.8,h:1.3,fuel:12},
@@ -103,4 +103,4 @@ export const RECIPES={
 };
 export function partsOf(prop){const def=PROPS[prop.kind],a=prop.rot*Math.PI/2,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
  // three.js Y rotation: x' = x cos + z sin, z' = -x sin + z cos
- return def.parts.map(([px,pz,w,d,h])=>({x:prop.x+px*c+pz*s,z:prop.z-px*s+pz*c,w:prop.rot%2?d:w,d:prop.rot%2?w:d,h}));}
+ return def.parts.map(([px,pz,w,d,h,y0=0])=>({x:prop.x+px*c+pz*s,z:prop.z-px*s+pz*c,w:prop.rot%2?d:w,d:prop.rot%2?w:d,h,y0}));}
