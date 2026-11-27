@@ -1,3 +1,4 @@
+import {toLocal,insideTower,towerHeight,insideFootprint} from './layout.js';
 export const PLAYER_HEIGHT=1.8, JUMP_SPEED=6.2, GRAVITY=18;
 export function beginJump(body){if(!body.grounded)return false;body.velocity=JUMP_SPEED;body.grounded=false;return true;}
 export function advanceVertical(body,dt,ground,ceiling=Infinity){
@@ -7,14 +8,19 @@ export function advanceVertical(body,dt,ground,ceiling=Infinity){
  if(ground!==null&&body.velocity<=0&&body.feet<=ground){const impact=body.velocity;body.feet=ground;body.velocity=0;body.grounded=true;return impact< -10?Math.abs(impact)*2:0;}
  return 0;
 }
-export function insideStairwell(x,z){return x>=16&&x<=24&&z>=-33.6&&z<=-18.4;}
-export function safeStairStep(from,to,radius=.32){
- // Permanent handrail containment survives damage to the stairwell walls.
- if(!insideStairwell(from.x,from.z)||from.z> -20&&from.feet<3)return true;
- if(to.x<16+radius||to.x>24-radius||to.z< -33.6+radius)return false;
- if(from.feet>3&&to.z> -21&&to.x<20.3+radius)return false;
- if(to.z> -18.45-radius&&from.feet>3)return false;
- if(to.z> -30.2&&to.z< -20.65&&Math.abs(to.x-20)<.18+radius)return false;
- return true;
+// Which tower (if any) contains a point.
+export function towerAt(towers,x,z){for(const t of towers){const l=toLocal(t.slot,x,z);if(l.w>0&&insideTower(l.u,l.w))return{tower:t,...l};}return null;}
+// Tower doorways only join the floor at matching levels, so no doorway is a drop.
+export function safeStairStep(from,to,towers=[],radius=.32){
+ const a=towerAt(towers,from.x,from.z),b=towerAt(towers,to.x,to.z);
+ if(!a&&!b)return insideFootprint(to.x,to.z);
+ if(a&&b&&a.tower===b.tower)return true;
+ const level=a?from.feet:0,target=b?towerHeight(b.u,b.w,from.feet-b.tower.offset)+b.tower.offset:insideFootprint(to.x,to.z)?0:null;
+ return target!==null&&Math.abs(target-level)<.5&&Math.abs(target-from.feet)<.5;
 }
-export function reachesNextFloor(floor,p,feet){return floor<100&&floor>0&&p.x>20.5&&p.x<23.6&&p.z> -20.6&&p.z< -18.7&&feet>=5.25;}
+// Climbing past the switchback landing of the departure tower hands over to the next floor.
+export function reachesNextFloor(floor,p,feet,towers=[]){
+ if(floor<1||floor>=100)return false;const t=towers.find(t=>t.role==='departure');if(!t)return false;
+ const l=toLocal(t.slot,p.x,p.z);if(!(l.w>0&&insideTower(l.u,l.w)))return false;
+ return feet-t.offset>=2.6&&(l.w>=10.6||l.u>=.3);
+}

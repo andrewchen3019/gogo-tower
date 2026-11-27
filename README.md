@@ -15,31 +15,52 @@ Press **F** to raise or lower your shield. It absorbs damage until its charge ru
 ## Controls
 
 - WASD / arrow keys: move; Shift: sprint
-- Mouse: aim; left click / hold: fire
+- Mouse: aim; left click / hold: fire; right click: sniper scope
+- 1–5, mouse wheel or Q: switch weapons
 - R: reload from limited reserve ammunition
 - E: open/close nearby doors or steal the treasure
 - Space: jump (release and press again after landing)
 - Tab: open/close backpack (pauses solo play)
 - H: drink a stored potion (+45 health); G: throw a stored grenade
-- M: expand the explored floor map; Escape: pause
+- M: enlarge the bear map; Escape: pause
 
 If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack starts with 10 shared slots. One potion, one grenade, or a stack of up to 24 reserve rounds consumes a slot; coins and loaded rounds do not. Health, loaded ammunition, reserves, coins, and upgrades carry between floors without refilling. Potions are not spent at full health.
 
-## Campaign, maze, and patrols
+## Campaign, floor plans, and patrols
 
-The campaign begins outside, 130 metres from the tower, with the complete tower silhouette in view. Get past guards at the fenced checkpoint and courtyard, then walk into the main entrance to reach floor 1. Concrete barriers, guard booths, parked vehicles, planters, lamps, and sweeping searchlights furnish the approach. Starting a new game includes this entry level; existing interior saves continue on their saved floor.
+The campaign begins outside, 130 metres from the tower. Get past the guards at the fenced checkpoint and courtyard, then walk through the main entrance straight into the floor 1 lobby.
 
-100 sequential floors span ten departments, with distinct seeded floor plans, room assignments, furniture orientation, finishes, and supply/patrol placements. Each floor has 30 connected rooms across a 48 × 40 metre footprint, plus a two-flight switchback stairwell. Every room has a different purpose within its floor: command center, training range, restroom, computer room, server room, armory, medical bay, cafeteria, kitchen, barracks, laundry, library, archive, workshop, power room, laboratory, briefing room, office, executive office, security control, communications, gym, lounge, storage, maintenance, lockers, conference room, dispatch, reception, and vault. Rooms contain corresponding 3D equipment and furnishings.
+Each floor is generated on a 4 m grid from one of eight plan archetypes: central spine, ring, comb, crossing corridors, atrium, open plan, double corridor and zigzag. Consecutive floors never share an archetype. Corridors run through each plan with many doors and archways. Rooms come in many sizes: one-cell closets, long galleries, L- and T-shaped spaces, and large halls. Each room gets a purpose suited to its size, with department favourites taking the largest spaces. There are 35 room purposes plus corridors, and each is furnished from its own recipe of solid furniture: desks, cubicles, bunks, server racks, lab benches, auditorium seats, fountains and more. Every piece of furniture blocks movement, bullets and line of sight. Furniture is placed so that every doorway and room stays reachable.
 
-Double doors swing on side hinges, with handles, frames, and collision that follows each leaf. Every door connects real rooms. Every floor has a route from the entrance to the stairwell. Windows show the surrounding skyline and can shatter. Solid safety rails protect the stairs even when nearby walls are damaged. Walk onto the upper landing to enter the next floor automatically; no interaction key is needed.
+Floors are joined by stair towers outside the facade. The tower you climb on floor N is the same tower you arrive in on floor N+1. Past the switchback landing, the game swaps in the next floor around you, in identical stair geometry, keeping your position, view and momentum. Bears and loot on the stairs come with you. Open the stair door at the top and walk out onto the new floor. The stairwell below seals behind you. Each floor's arrival and departure towers are on different sides of the building, so you always cross the floor to keep climbing.
 
-New runs randomize the maze, squad count, squad positions, and supplies. Bears patrol together, animate their legs while moving, open doors, run toward sightings and gunfire, and use walkable wall breaches. Guards also patrol both stair flights and their landing. You can fight or evade patrols to reach the stairs. Floor 100 contains Gogo and the Treasure of Doom: defeat Gogo, then approach the treasure and press E.
+New runs randomize the plan details, squads and supplies. Bears patrol in squads with A* navigation around furniture, open doors, chase sightings and gunfire, and use walkable wall breaches. A squad guards each departure stairwell. Floor 100 has a secure vault with Gogo and the Treasure of Doom: defeat Gogo, then approach the treasure and press E.
 
-A browser-local version-3 save retains the floor, layout seed, health, backpack, magazine, coins, upgrades, remaining pickups (including partial corpse drops), collected items, and defeated enemies. Older saves migrate automatically. Continue returns Lion to that floor's entrance; wall damage, opened doors, and patrol positions reset. Restarting a floor or continuing after defeat restores its complete entry loadout, coins, and upgrades with full health, so replaying a floor cannot duplicate rewards. Saves are specific to the browser/device.
+A browser-local save keeps your floor, plan seed, health, backpack, weapons, magazines, coins, upgrades, remaining pickups and defeated enemies. Continue returns you to that floor's arrival stairwell. Restarting a floor restores its complete entry loadout.
+
+## Weapons
+
+- **Lionheart rifle**: automatic, accurate, all-round.
+- **Pocket SMG**: very fast fire, light damage, wide spread.
+- **Pump shotgun**: nine pellets per shot; devastating close up, weak at range; breaches walls quickly.
+- **Longshot sniper**: 320 m range; zero spread when scoped (right mouse); heavy damage; pierces glass, doors, furniture and a second bear.
+- **Flamethrower**: short-range stream that sets bears, furniture and doors on fire; converts reserve rounds to fuel.
+
+Every weapon has its own magazine and draws from the shared reserve. Buy weapons in the backpack shop, or find weapon crates on some floors. Weapon power and extended magazine upgrades apply to all weapons.
+
+## Fire
+
+Grenades, barrels and Gogo's blasts start fires. Grenade and barrel fires burn for the rest of the floor. Fire spreads to nearby furniture, doors, scenery and barrels but not through walls. Burning objects char, then collapse into embers. Doors burn away, opening new routes. Bears and Lion catch fire when they stand in flames; burning bears panic and take damage over time. Fires light the room, scorch walls and fill it with smoke.
+
+## Bear map and radio
+
+The bear map is a radar centred on you. It shows bear positions within range, through walls, plus spotted and alerted squads, explored rooms and both stair towers. The **Bear map range** upgrade widens the radar from 12 m to 20 m, 30 m, and finally the whole floor. Press M for the full floor plan.
+
+Bears talk to each other in person and over walkie-talkies. Squads trade varied idle chatter, run radio checks with other patrols, call in contact reports naming the room you are in, send nearby squads to help, report missing patrols, and shout about grenades, fire and injuries. Voices are positional (HRTF). Each wall or closed door between you and a bear muffles and quietens its voice. Radio traffic plays through other squads' radios with band-limited, distorted walkie-talkie processing and squelch. Six lines use the bundled voice recordings; all others use synthesized "plush bear" speech that follows the caption text. Subtitles mark radio and muffled lines.
 
 ## Coins, supplies, and upgrades
 
-Collect coins in rooms and from defeated soldiers. Open the backpack with Tab to buy expanded capacity (+6 shared slots per level, up to 34), rifle power (+20% damage per level), armor (12% multiplicative damage reduction per level), and magazine extensions (+8 loaded rounds per level). The same menu sells ammunition, potions, and grenades. Purchases require enough coins and space; failed purchases spend nothing. Individual items or ammo stacks can be dropped to make room.
+Collect coins in rooms and from defeated soldiers. Open the backpack with Tab to buy expanded capacity (+6 shared slots per level, up to 34), weapon power (+20% damage per level), armor (12% multiplicative damage reduction per level), magazine extensions, bear map range, grenade payload, and new weapons. The same menu sells ammunition, potions, and grenades. Purchases require enough coins and space; failed purchases spend nothing. Individual items or ammo stacks can be dropped to make room.
 
 Lion begins with 24 loaded rounds and 72 in reserve. Reloading moves existing rounds into the magazine. Defeated bears leave 18–30 rounds and coins; upstairs drops remain on the appropriate landing. Full backpacks leave supplies on the ground, and partial ammo pickups retain their remaining quantity. Bears fire 3–5-round bursts at 0.115-second intervals, with faster projectiles and 9–14 damage per hit before armor.
 
@@ -47,7 +68,7 @@ Lion begins with 24 loaded rounds and 72 in reserve. Reloading moves existing ro
 
 The outdoor approach includes genuine Landsat 7 satellite imagery of New York City (USGS EROS, September 8, 2002, via NASA Earth Observatory), mapped onto surrounding district terrain and a street-level briefing board. Detailed modeled streets, paving, crosswalks, drainage, trees, benches, and facade-textured buildings furnish the playable area. This is a fictional compound with real satellite terrain imagery, not a photogrammetric street-level reconstruction. See `dist/credits.html` for attribution and reuse sources.
 
-Footsteps layer impact and scuff sounds, changing with floor material and sprinting. Wind plays outside and grows near shattered window panes, with stereo positioning and gusts. Six locally bundled synthetic voice lines cover bear search/response, sightings, flanking, hit reactions, and defeat; distance and direction affect volume and stereo position. Subtitles remain available when sound is muted. Pause and backpack screens silence ambience and ongoing speech. Sound can be toggled in the pause menu.
+Footsteps layer impact and scuff sounds, changing with floor material and sprinting. Doors have positional latch, hinge-creak, swing and shutting sounds (heavier for stair fire doors), muffled through walls like every other spatial sound. Bear gunfire, explosions and fire crackle are positional too. Wind plays outside and grows near shattered window panes, with stereo positioning and gusts. Six locally bundled synthetic voice lines cover bear search/response, sightings, flanking, hit reactions, and defeat; distance and direction affect volume and stereo position. Subtitles remain available when sound is muted. Pause and backpack screens silence ambience and ongoing speech. Sound can be toggled in the pause menu.
 
 ## Damage and effects
 
@@ -64,19 +85,23 @@ Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, 
 ## Source and verification
 
 - `dist/models.js`: character, weapon, treasure, and tower builders
-- `dist/game.js`: campaign, controls, squad AI, inventory integration, audio, gallery, and combat
-- `dist/world.js`: rooms, doors, windows, stairs, destructible geometry, lighting, and map
-- `dist/layout.js`: seeded layout generation, navigation graph, and stair support heights
-- `dist/departments.js`, `dist/rooms.js`: floor themes and purpose-specific furniture
+- `dist/game.js`: campaign, controls, squad AI, dialogue director, weapons, fire integration, audio, gallery, and combat
+- `dist/world.js`: walls, doors, windows, stair towers, destructible geometry, lighting, and the bear map
+- `dist/layout.js`: plan archetypes, room carving, doors, stair-tower slots, occupancy grid and A* navigation
+- `dist/furnish.js`: furniture catalogue (collision parts, fuel) and per-room recipes
+- `dist/departments.js`, `dist/rooms.js`: floor themes, room purposes and furniture models
+- `dist/weapons.js`: weapon stats, falloff, pellets and reloading
+- `dist/fire.js`: persistent fires, spreading, charring and fire lighting
+- `dist/dialogue.js`: bear chatter, radio traffic and line selection
 - `dist/exterior.js`, `dist/district.js`: fenced infiltration level, satellite terrain, detailed city scenery, and guard navigation
-- `dist/field-audio.js`: surface foley, window wind, spatial dialogue, and subtitles
-- `dist/movement.js`: jump physics, stair safety, and automatic floor progression
+- `dist/field-audio.js`: HRTF spatial audio with wall occlusion, synthesized and recorded bear voices, walkie-talkie processing, door foley, fire crackle, footsteps, and subtitles
+- `dist/movement.js`: jump physics, stair-tower doorway safety, and floor hand-over
 - `dist/voxels.js`: collision and damage math
 - `dist/inventory.js`: inventory, consumption, and save validation
 - `dist/effects.js`: particles, explosions, impact marks, and debris
 - `dist/rules.js`: enemy difficulty, blast falloff, checkpoint validation
 - `dist/index.html`, `dist/style.css`: menus, backpack, and heads-up display
 
-Run `npm run check` and `npm test`. Regression checks cover connectivity for 300 layouts spanning all 100 floors, spawn variation, stair continuity, collision holes, doors, glass, inventory, and save validation. Local browser integration checks additionally exercised actual wall raycasts, grenade explosions, patrol movement/door opening, player stair traversal and floor transition, pickups, health use, and Gogo/treasure completion. Additional renovation checks cover 100 distinct floor plans, all 30 room purposes, jumps/landings, safe stair boundaries, outdoor saves, and walk-through exits. Browser checks exercised the complete approach-to-interior route, both stair flights, hinged doors and their damage, room-route clearance across ten departments, 13 soldiers pursuing through furnished rooms, and visible health-loss feedback with an active audio context. Economy checks additionally cover round conservation, shared stack capacity, atomic purchases, upgrade caps, save migration, and complete retry loadouts. Browser checks verified corpse loot, partial pickups, no ammo refills between floors, three-shot bursts, damage, all six decoded voice clips, and window-linked wind. These checks do not represent a manual playthrough of every floor.
+Run `npm run check` and `npm test`. Regression checks cover: reachability of every room and the stair tower on all 100 floors, around the furniture; furniture staying inside rooms without overlapping; distinct plans for every floor; plan-archetype rotation; L-shaped rooms and multi-door corridors; continuous stair-tower walking surfaces in both roles; doorway safety; floor hand-over; weapon roles, reloading and fuel conversion; weapon saves; radar range upgrades; wall-occlusion levels; and dialogue variety. They also keep the earlier economy, co-op relay, voxel and save-migration checks. Local browser checks exercised the outdoor entrance into the lobby; climbing a stair tower through the seamless swap and opening the door onto the next floor; patrol movement; radio and chatter captions; every weapon (including the sniper scope); grenade fires spreading to furniture and bears; the bear map on several archetypes; floor 100; and a two-player co-op session in which both players entered floor 1. These checks do not represent a manual playthrough of every floor.
 
 Third-party library license: `dist/vendor/LICENSE-three.txt`. Reference artwork remains the user's supplied material.

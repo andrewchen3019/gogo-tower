@@ -30,3 +30,19 @@
 
 #coop-status{top:180px}
 @media(max-width:700px){#coop-status{top:210px}}
+
+#weapon-slots{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px;flex-wrap:wrap}
+#weapon-slots span{white-space:nowrap;font-size:9px;letter-spacing:1.2px;color:#9da995;border:1px solid #a1b19433;padding:3px 6px;background:#101e1b99}
+#weapon-slots span.active{color:#141b19;background:var(--gold);border-color:var(--gold)}
+#weapon-slots kbd{margin-right:4px;font-size:9px}
+#burn-overlay{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 120%,#ff7a2a99,#ff3d0055 35%,transparent 62%),radial-gradient(ellipse at 50% 50%,transparent 55%,#ff6a1a55)}
+#scope{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,#050807 31.4vmin)}
+#scope i{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 40px #000c}
+#scope i:before,#scope i:after{content:'';position:absolute;background:#0d1110}
+#scope i:before{left:0;right:0;top:50%;height:1px}
+#scope i:after{top:0;bottom:0;left:50%;width:1px}
+.weapon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.weapon-grid article{border:1px solid #a1b19433;padding:12px;background:#0f1c19cc;display:flex;flex-direction:column;gap:6px}
+.weapon-grid h4{margin:0;font:600 20px 'Barlow Condensed',sans-serif;color:#f0e6c8}
+.weapon-grid p{margin:0;font-size:12px;color:#b5bfac;flex:1}
+.weapon-grid small{font-size:9px;letter-spacing:1.3px;color:var(--gold)}
