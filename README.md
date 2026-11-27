@@ -39,6 +39,10 @@ New runs randomize the plan details, squads and supplies. Bears patrol in squads
 
 A browser-local save keeps your floor, plan seed, health, backpack, weapons, magazines, coins, upgrades, remaining pickups and defeated enemies. Continue returns you to that floor's arrival stairwell. Restarting a floor restores its complete entry loadout.
 
+## Express elevator
+
+Every floor has the same express elevator, reached through a door in the north facade at the north-west corner (marked LIFT on the bear map). Step inside and press E, then insert coins: each floor up costs 100 coins, so 500 coins rides 5 floors. Use +100, +500, +1000 or MAX, then press GO. You can't ride past floor 100. Unused coins are returned. The doors close, the floor counter climbs, and the car opens on the paid-for floor with you still standing in it. In co-op, Lion runs the elevator and Mew Mew must be inside the car too.
+
 ## Weapons
 
 - **Lionheart rifle**: automatic, accurate, all-round.

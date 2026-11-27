@@ -1,4 +1,5 @@
-import {toLocal,insideTower,towerHeight,insideFootprint} from './layout.js';
+import {toLocal,insideTower,towerHeight,insideFootprint as onPlate,insideElevator} from './layout.js';
+const insideFootprint=(x,z)=>onPlate(x,z)||insideElevator(x,z);
 export const PLAYER_HEIGHT=1.8, JUMP_SPEED=6.2, GRAVITY=18;
 export function beginJump(body){if(!body.grounded)return false;body.velocity=JUMP_SPEED;body.grounded=false;return true;}
 export function advanceVertical(body,dt,ground,ceiling=Infinity){

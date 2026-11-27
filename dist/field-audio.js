@@ -34,6 +34,7 @@ export class FieldAudio{
   else if(action==='close'){creak(0,.45,false);this.noise(.3,420,.1,'lowpass',0,input);}
   else if(action==='shut'){this.tone('sine',heavy?70:95,32,.22,.75,input);this.noise(.12,320,.5,'lowpass',0,input);latch(.02,.4);}
   else if(action==='locked'){for(let i=0;i<3;i++){latch(i*.09,.5);this.tone('square',820,760,.04,.05,input,i*.09+.01);}this.tone('sine',110,60,.12,.25,input,.25);}
+  else if(action==='slide-open'||action==='slide-close'){this.noise(.7,260,.22,'lowpass',0,input);this.tone('triangle',action==='slide-open'?70:90,action==='slide-open'?95:60,.6,.12,input);latch(action==='slide-open'?0:.62,.25);}
   else if(action==='break'){this.noise(.5,1600,.6,'bandpass',0,input);this.tone('triangle',200,60,.3,.4,input);}
  },{ref:2.4,rolloff:1});}
  // Fire: looped crackle and random pops at the nearest fire.

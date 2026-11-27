@@ -8,6 +8,10 @@ export function seededRandom(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t
 export const cellX=c=>-WIDTH/2+CELL*(c+.5),cellZ=r=>-DEPTH/2+CELL*(r+.5);
 export function cellOf(x,z){if(x< -24||x>=24||z< -20||z>=20)return null;return{c:Math.floor((x+24)/CELL),r:Math.floor((z+20)/CELL)};}
 export function insideFootprint(x,z){return x>=-24&&x<=24&&z>=-20&&z<=20;}
+// One express elevator shaft runs the full height of the tower outside the north-west corner,
+// where no stair tower can attach. Its door is in the north facade at x = -22.
+export const ELEVATOR={x:-22,z:-21.7,x0:-23.7,x1:-20.3,z0:-23.4,z1:-20,door:{x:-22,z:-20},floor:0,ceiling:3};
+export function insideElevator(x,z){return x>=ELEVATOR.x0&&x<=ELEVATOR.x1&&z>=ELEVATOR.z0&&z<-20;}
 
 // ---------- Stair towers ----------
 // Stair towers are attached outside the facade. Tower N rises from floor N to floor N+1, so the
@@ -37,7 +41,7 @@ export function layoutTowers(layout){const t=[];if(layout.departure)t.push({role
 // Surface heights of the whole interior: the floor plate plus any attached towers.
 export function supportHeight(x,z,currentY=0,towers=[]){
  for(const t of towers){const l=toLocal(t.slot,x,z);if(l.w>0&&insideTower(l.u,l.w)){const h=towerHeight(l.u,l.w,currentY-t.offset);return h===null?null:h+t.offset;}}
- return insideFootprint(x,z)?0:null;
+ return insideFootprint(x,z)||insideElevator(x,z)?0:null;
 }
 
 // ---------- Occupancy grid (0.25 m) shared by furnishing, navigation and tests ----------
@@ -45,7 +49,7 @@ export const RES=.25,GW=192,GH=160;
 export const gridIndex=(x,z)=>{const gx=Math.floor((x+24)/RES),gz=Math.floor((z+20)/RES);return gx<0||gz<0||gx>=GW||gz>=GH?-1:gz*GW+gx;};
 const gcx=i=>-24+((i%GW)+.5)*RES,gcz=i=>-20+(Math.floor(i/GW)+.5)*RES;
 function eachCell(x0,z0,x1,z1,fn){const a=Math.max(0,Math.ceil((x0+24)/RES-.5)),b=Math.min(GW-1,Math.floor((x1+24)/RES-.5)),c=Math.max(0,Math.ceil((z0+20)/RES-.5)),d=Math.min(GH-1,Math.floor((z1+20)/RES-.5));for(let gz=c;gz<=d;gz++)for(let gx=a;gx<=b;gx++)fn(gz*GW+gx);}
-const OPEN_TYPES=new Set(['door','open','entrance']);
+const OPEN_TYPES=new Set(['door','open','entrance','elevator']);
 function rasterWalls(layout,occ){
  for(const e of [...layout.edges,...layout.facade]){if(e.type==='none')continue;const along=e.axis==='x',pieces=OPEN_TYPES.has(e.type)?[[-2.1,-1.2],[1.2,2.1]]:[[-2.1,2.1]];
   for(const [s0,s1]of pieces){if(along)eachCell(e.x+s0,e.z-.2,e.x+s1,e.z+.2,i=>occ[i]=1);else eachCell(e.x-.2,e.z+s0,e.x+.2,e.z+s1,i=>occ[i]=1);}}
@@ -98,6 +102,7 @@ export function generateLayout(floor,seed){
  const towerSegments=(slot,doorU,role)=>{for(const u of [-2,2]){const p=toWorld(slot,u,0),f=facadeAt(p.x,p.z);if(u===doorU){f.type='door';f.role=role;}else f.type='blank';}};
  if(departure)towerSegments(departure,-2,'departure');if(arrival)towerSegments(arrival,2,'arrival');
  if(floor===1)for(const x of [-2,2]){const f=facadeAt(x,20);f.type='entrance';f.role='entrance';}
+ if(floor>=1){const f=facadeAt(ELEVATOR.door.x,ELEVATOR.door.z);f.type='elevator';f.role='elevator';}
  // Interior partitions.
  const edges=[];
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){

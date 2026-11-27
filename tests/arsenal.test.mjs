@@ -55,3 +55,16 @@ test('the backpack starts with 16 slots and armor survives a save',()=>{
  assert.equal(capacity({}),16);const base={version:3,floor:3,seed:1,health:80,...cleanLoadout({}),entryLoadout:cleanLoadout({}),pickups:[{id:'drop-armor-1:0',type:'armor',x:0,z:0,y:0,quantity:25}],collected:[],defeated:[]};
  assert.equal(cleanRun({...base,armor:40}).armor,40);assert.equal(cleanRun({...base,armor:0}).armor,undefined);assert.equal(cleanRun({...base,armor:400}).armor,100);assert.equal(cleanRun(base).pickups[0].type,'armor');
 });
+import {elevatorFloors,maxElevatorDeposit,ELEVATOR_FARE} from '../dist/inventory.js';
+import {generateLayout,createNavigation,supportHeight,layoutTowers,ELEVATOR,SLOTS} from '../dist/layout.js';
+import {safeStairStep} from '../dist/movement.js';
+test('the elevator charges 100 coins per floor and never goes past floor 100',()=>{
+ assert.equal(ELEVATOR_FARE,100);assert.equal(elevatorFloors(500,3),5);assert.equal(elevatorFloors(550,3),5);assert.equal(elevatorFloors(99,3),0);assert.equal(elevatorFloors(10000,97),3);assert.equal(elevatorFloors(500,100),0);
+ assert.equal(maxElevatorDeposit(730,10),700);assert.equal(maxElevatorDeposit(730,98),200);assert.equal(maxElevatorDeposit(50,10),0);
+});
+test('every floor has a reachable elevator in the same shaft, clear of the stair towers',()=>{
+ for(let f=1;f<=100;f++){const l=generateLayout(f,f*13),door=l.facade.find(e=>e.type==='elevator');assert.ok(door);assert.equal(door.x,ELEVATOR.door.x);assert.equal(door.z,ELEVATOR.door.z);
+  const towers=layoutTowers(l);assert.equal(supportHeight(ELEVATOR.x,ELEVATOR.z,0,towers),0);assert.ok(safeStairStep({x:ELEVATOR.door.x,z:-19.7,feet:0},{x:ELEVATOR.door.x,z:-20.6},towers));
+  if(f%10===0){const nav=createNavigation(l);assert.ok(nav.route({x:l.entryPoint.x,y:0,z:l.entryPoint.z},{x:ELEVATOR.door.x,y:0,z:-19}).length,`floor ${f}`);}}
+ for(const s of SLOTS){const xs=[s.x-4*Math.abs(s.tx)-14.8*Math.max(0,-s.nx),s.x+4*Math.abs(s.tx)+14.8*Math.max(0,s.nx)],zs=[s.z-4*Math.abs(s.tz)-14.8*Math.max(0,-s.nz),s.z+4*Math.abs(s.tz)+14.8*Math.max(0,s.nz)];assert.ok(xs[1]<=ELEVATOR.x0||xs[0]>=ELEVATOR.x1||zs[1]<=ELEVATOR.z0||zs[0]>=ELEVATOR.z1,'tower slot '+s.id+' overlaps the shaft');}
+});

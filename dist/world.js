@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {box,mesh,cylinder,mat,label} from './models.js';
-import {generateLayout,createNavigation,supportHeight,seededRandom,layoutTowers,toWorld,toLocal,insideTower,towerCeiling,roomIndex,CEILING,STOREY,ROOF,COLS,ROWS,cellX,cellZ,insideFootprint} from './layout.js';
+import {box,ell,mesh,cylinder,mat,label} from './models.js';
+import {ELEVATOR,insideElevator,generateLayout,createNavigation,supportHeight,seededRandom,layoutTowers,toWorld,toLocal,insideTower,towerCeiling,roomIndex,CEILING,STOREY,ROOF,COLS,ROWS,cellX,cellZ,insideFootprint} from './layout.js';
 import {makePanel,intersectsBody,damageCell} from './voxels.js';
 import {renderProp,decorateRoom,batchDetails} from './rooms.js';
 import {safeStairStep,towerAt} from './movement.js';
@@ -63,12 +63,14 @@ export class MazeWorld{
   for(const f of L.facade){
    if(f.type==='window')this.window(f.x,f.z,f.axis);
    else if(f.type==='entrance'){const at=f.x<0?1:-1;this.panel(f.x,f.z,f.axis,'wall',null,{width:4,openings:[{at,width:2.02,bottom:-1,top:3.31}]});box(this.root,mat(0x39494b),[f.x-at*1.02,1.5,f.z],[.1,3,.3]);for(const dz of [.8,2.6])box(this.detail,new THREE.MeshStandardMaterial({color:0x83b8c4,transparent:true,opacity:.28,roughness:.1,metalness:.4}),[f.x-at*1.45,1.5,f.z+dz*.15],[.85,2.9,.05]);}
+   else if(f.type==='elevator'){this.panel(f.x,f.z,f.axis,'wall',null,{width:4,openings:[{at:0,width:1.84,bottom:-1,top:2.62}]});}
    else if(f.type==='door'){this.panel(f.x,f.z,f.axis,'wall',null,{width:4,opening:true});const tower=this.towers.find(t=>t.role===f.role);this.door(f,{autoClose:true,label:f.role==='departure'?'STAIRS ↑ FLOOR '+(this.floor+1):'STAIRS · FLOOR '+(this.floor-1)});if(tower)tower.floorDoor=this.doors.at(-1);}
    else this.panel(f.x,f.z,f.axis,'wall',null,{width:4});
   }
   if(this.floor===1){box(this.root,mat(0x2a3633),[0,4.6,21.4],[8,.25,3]);mesh(this.root,new THREE.PlaneGeometry(5,.7),label('GOGO TOWER · MAIN LOBBY'),[0,3.9,19.86]).rotation.y=Math.PI;}
   for(const p of L.props)renderProp(this,p);
   for(const t of this.towers)this.buildTower(t);
+  if(this.layout.facade.some(f=>f.type==='elevator'))this.buildElevator();
   // Ceiling fixtures share two instanced meshes; a small pool of real lights follows the player.
   const housing=new THREE.InstancedMesh(cube,mat(0x323d37),this.fixtureSpots.length),panel=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({color:0xf4dbab}),this.fixtureSpots.length);this.fixtureSpots.forEach(([x,y,z],i)=>{dummy.position.set(x,y,z);dummy.scale.set(1.8,.12,.5);dummy.rotation.set(0,0,0);dummy.updateMatrix();housing.setMatrixAt(i,dummy.matrix);dummy.position.y=y-.07;dummy.scale.set(1.5,.025,.34);dummy.updateMatrix();panel.setMatrixAt(i,dummy.matrix);});this.root.add(housing,panel);
   for(let i=0;i<5;i++){const light=new THREE.PointLight(0xffdeb0,14,13,1.9);this.root.add(light);this.lights.push(light);}
@@ -106,9 +108,28 @@ export class MazeWorld{
   for(const [u,y,w]of [[0,o+5.0,1.2],[0,o+ROOF-.2,7],[0,o+ROOF-.2,13],[0,o+ROOF-.2,1.2]]){const p=toWorld(slot,u,w);this.fixture(p.x,p.z,y);}
   t.nodes=this.navigation.towers?.find(c=>c.slot===slot)?.nodes;
  }
+ // Express elevator car: steel walls, handrail, call panel, floor display and sliding doors.
+ buildElevator(){
+  const E=ELEVATOR,steel=mat(0x7d8a8f,.35,.75),dark=mat(0x2b3538,.5,.4),brass=mat(0xd7a34b,.35,.7),shaft=concrete(0x5f6862);
+  const cx=(E.x0+E.x1)/2,cz=(E.z0+E.z1)/2,w=E.x1-E.x0,d=E.z1-E.z0;
+  this.solid(steel,[E.x0-.12,1.6,cz],[.24,3.4,d+.3]);this.solid(steel,[E.x1+.12,1.6,cz],[.24,3.4,d+.3]);this.solid(steel,[cx,1.6,E.z0-.12],[w+.48,3.4,.24]);
+  this.solid(mat(0x3a4447,.6,.3),[cx,-.12,cz],[w+.48,.24,d+.3],{body:false});this.solid(mat(0x2f383b),[cx,E.ceiling+.1,cz],[w+.48,.2,d+.3],{body:false});
+  box(this.detail,shaft,[cx,-20,cz],[w+.7,39.5,d+.6]).castShadow=false;box(this.detail,shaft,[cx,E.ceiling+3.5,cz],[w+.7,6.6,d+.6]).castShadow=false;
+  for(const [x,rz] of [[E.x0+.03,Math.PI/2],[E.x1-.03,-Math.PI/2]]){box(this.detail,mat(0xa7b2b5,.25,.8),[x,1.45,cz],[.02,2.4,d-.3]);}
+  box(this.detail,mat(0xa7b2b5,.25,.8),[cx,1.45,E.z0+.03],[w-.3,2.4,.02]);
+  for(const x of [E.x0+.12,E.x1-.12])box(this.detail,brass,[x,.95,cz],[.05,.05,d-.6]);box(this.detail,brass,[cx,.95,E.z0+.12],[w-.6,.05,.05]);
+  box(this.detail,dark,[E.x1-.04,1.35,E.z1-.65],[.04,.7,.32]);for(let i=0;i<6;i++)ell(this.detail,brass,[E.x1-.07,1.12+i*.09,E.z1-.65],[.012,.03,.03]);
+  const floorPlate=mesh(this.root,new THREE.PlaneGeometry(2.4,.55),label('EXPRESS ELEVATOR · 100 COINS / FLOOR','#f0d18e','#1b2826'),[E.door.x,3.05,-19.86]);floorPlate.rotation.y=0;floorPlate.material.side=THREE.DoubleSide;
+  const inside=mesh(this.root,new THREE.PlaneGeometry(1.2,.4),label('FLOOR '+String(this.floor).padStart(2,'0'),'#ffb347','#120c08'),[cx,2.75,E.z0+.05]);inside.material.side=THREE.DoubleSide;
+  box(this.detail,new THREE.MeshBasicMaterial({color:0xf4e7c7}),[cx,E.ceiling-.02,cz],[1.6,.03,1.6]);this.fixture(cx,cz,E.ceiling-.05);
+  // Doors: two sliding leaves that part along x; one invisible collider blocks while closed.
+  const leaves=[-1,1].map(side=>{const g=new THREE.Group();this.root.add(g);box(g,mat(0x9aa6aa,.25,.85),[0,1.3,0],[.92,2.6,.06]);box(g,brass,[side*-.42,1.3,.035],[.03,2.4,.01]);g.position.set(E.door.x+side*.46,0,-20.2);return{g,side};});
+  const collider=box(this.root,mat(0),[E.door.x,1.3,-20.2],[1.84,2.6,.12]);collider.visible=false;collider.userData.obstacle={x:E.door.x,y:1.3,z:-20.2,sx:1.84,sy:2.6,sz:.12,hp:Infinity,max:Infinity};this.solids.push(collider);
+  this.elevator={open:false,amount:0,leaves,collider,center:new THREE.Vector3(E.door.x,1.5,-20.2),inside:(x,z)=>insideElevator(x,z)&&z<-20.45,setOpen:(open)=>{if(this.elevator.open===open)return;this.elevator.open=open;this.onDoor?.({center:this.elevator.center,autoClose:false,elevator:true},open?'slide-open':'slide-close');}};
+ }
  height(x,z,current=0){return supportHeight(x,z,current,this.towers);}
  playerGround(x,z,current=0){let h=this.height(x,z,current);for(const m of this.solids){const c=m.userData.obstacle;if(c.hp<=0||!m.parent||!m.visible&&!m.userData.roomProp)continue;const top=c.y+c.sy/2;if(Math.abs(x-c.x)<c.sx/2+.2&&Math.abs(z-c.z)<c.sz/2+.2&&top<=current+.08&&top>(h??-Infinity))h=top;}return h;}
- ceilingAt(x,z,feet=0){const t=towerAt(this.towers,x,z);if(t)return towerCeiling(t.u,t.w,feet-t.tower.offset)+t.tower.offset;return CEILING;}
+ ceilingAt(x,z,feet=0){if(insideElevator(x,z))return ELEVATOR.ceiling;const t=towerAt(this.towers,x,z);if(t)return towerCeiling(t.u,t.w,feet-t.tower.offset)+t.tower.offset;return CEILING;}
  safeStep(from,to,r=.32){return safeStairStep(from,to,this.towers,r);}
  towerAt(x,z){return towerAt(this.towers,x,z);}
  roomAt(x,z){const i=roomIndex(this.layout,x,z);return i===null||i===undefined?null:this.layout.rooms[i]||null;}
@@ -129,6 +150,7 @@ export class MazeWorld{
  update(dt,p,actors=[]){
   for(const d of this.doors){d.angle=THREE.MathUtils.damp(d.angle,d.open?Math.PI*.49:0,8,dt);for(const leaf of d.leaves)leaf.hinge.rotation.y=leaf.baseAngle+d.angle*(-leaf.side)*d.direction;if(d.closing&&d.angle<.03){d.closing=false;this.onDoor?.(d,'shut');}
    if(d.autoClose&&d.open){const near=[p,...actors].some(a=>a&&Math.hypot(a.x-d.center.x,a.z-d.center.z)<2.4&&Math.abs((a.y??d.base)-d.base)<3);d.idle=near?0:d.idle+dt;if(d.idle>2.2){d.open=false;d.closing=true;this.onDoor?.(d,'close');}}}
+  const el=this.elevator;if(el){el.amount=THREE.MathUtils.damp(el.amount,el.open?1:0,7,dt);for(const l of el.leaves)l.g.position.x=ELEVATOR.door.x+l.side*(.46+el.amount*.9);el.collider.userData.obstacle.hp=el.amount>.85?0:Infinity;}
   this.root.updateMatrixWorld(true);const r=this.layout.cells?roomIndex(this.layout,p.x,p.z):null;if(r!==null&&r!==undefined&&p.y<4&&p.y>-1)this.explored.add(r);this.lightingClock-=dt;if(this.lightingClock<=0){this.lightingClock=.4;const fixtures=[...this.fixtures].sort((a,b)=>a.distanceToSquared(p)-b.distanceToSquared(p));this.lights.forEach((l,i)=>{if(fixtures[i])l.position.copy(fixtures[i]);});}}
  dispose(){this.scene.remove(this.root);const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isLight)o.dispose();if(o.isMesh){if(o.isInstancedMesh)o.dispose();geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});for(const g of geometries)if(g!==cube)g.dispose();for(const m of materials){if(m.userData.dynamicTexture)m.map?.dispose();if(m.userData.disposable||m.userData.dynamicTexture)m.dispose();}}
  // Bear map: a player-centred radar. Upgrades widen the radius; M shows the whole floor.
@@ -141,6 +163,7 @@ export class MazeWorld{
   for(const e of [...L.edges,...L.facade]){const show=e.b===-1||this.explored.has(e.a)||this.explored.has(e.b);if(!show)continue;const [x,z]=P(e.x,e.z),half=2*scale;const seg=(a,b,color,lw)=>{ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();if(e.axis==='x'){ctx.moveTo(x+a*scale,z);ctx.lineTo(x+b*scale,z);}else{ctx.moveTo(x,z+a*scale);ctx.lineTo(x,z+b*scale);}ctx.stroke();};
    if(e.type==='wall'||e.type==='window'||e.type==='blank')seg(-2,2,e.type==='window'?'#7fa6ac':'#a2ab90',e.type==='window'?1:1.6);else{seg(-2,-1.2,'#a2ab90',1.6);seg(1.2,2,'#a2ab90',1.6);if(e.type==='door')seg(-1.1,1.1,'#d4af70',1);}}
   for(const t of this.towers){const pts=[[-4,0],[4,0],[4,14.8],[-4,14.8]].map(([u,ww])=>{const q=toWorld(t.slot,u,ww);return P(q.x,q.z);});ctx.fillStyle=t.role==='departure'?'#5a4a2acc':'#2e3b3acc';ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));ctx.closePath();ctx.fill();ctx.strokeStyle='#a1ac7a';ctx.lineWidth=1;ctx.stroke();const c=toWorld(t.slot,0,7.4),[tx,tz]=P(c.x,c.z);ctx.fillStyle=t.role==='departure'?'#f0c777':'#9db5a8';ctx.font='bold '+Math.max(8,Math.round(scale*2.2))+'px sans-serif';ctx.textAlign='center';ctx.fillText(t.role==='departure'?'UP':'IN',tx,tz+4);}
+  if(this.elevator){const [x0,z0]=P(ELEVATOR.x0,ELEVATOR.z0),[x1,z1]=P(ELEVATOR.x1,ELEVATOR.z1);ctx.fillStyle='#3b4f5acc';ctx.fillRect(x0,z0,x1-x0,z1-z0);ctx.strokeStyle='#8fc3e0';ctx.lineWidth=1;ctx.strokeRect(x0,z0,x1-x0,z1-z0);ctx.fillStyle='#8fc3e0';ctx.font='bold '+Math.max(7,Math.round(scale*1.6))+'px sans-serif';ctx.textAlign='center';ctx.fillText('LIFT',(x0+x1)/2,(z0+z1)/2+3);}
   if(this.layout.vault){const [x,z]=P(this.layout.vault.treasure.x,this.layout.vault.treasure.z);ctx.fillStyle='#71e8be';ctx.beginPath();ctx.arc(x,z,4,0,7);ctx.fill();}
   const [px,pz]=P(p.x,p.z);
   ctx.strokeStyle='#dc8e5d55';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px,pz,radius*scale,0,Math.PI*2);ctx.stroke();
