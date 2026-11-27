@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'No install needed: three.js is vendored in dist/vendor'",
+  "buildCommand": "echo 'Static game: serving dist/'",
+  "outputDirectory": "dist",
+  "rewrites": [{"source": "/api/coop/:path*", "destination": "/api/coop"}],
+  "headers": [{"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}]}]
+}
