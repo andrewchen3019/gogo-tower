@@ -8,9 +8,15 @@ Use Node.js 22.13 or newer. Run `npm run dev` from this directory and open http:
 
 ## Two-player co-op
 
-Choose **Play co-op** and **Host as Lion**. Share the eight-character room code with a friend on the same server. They choose **Join as Mew Mew**. Keep the host tab open. Both players must reach the exit together. Press **E** near a downed partner to revive them. Co-op rooms use SQLite locally and a D1 binding named `DB` in the hosted Worker.
+Choose **Play co-op** and **Host as Lion** to get an eight-character room code and an invite link. Your friend opens the game anywhere, chooses **Join as Mew Mew** and enters the code (or just opens the invite link). Lion starts the mission once both players are in the room. Both players must reach the exit, stairs or elevator together. Press **E** near a downed partner to revive them.
 
-Press **F** to raise or lower your shield. It absorbs damage until its charge runs out and recharges when lowered. Open the backpack with **Tab** to buy up to three grenade payload upgrades for 60, 120, and 220 coins.
+Co-op is peer-to-peer: the two browsers connect directly over WebRTC (bundled PeerJS, `dist/vendor/peerjs.min.js`). The public PeerJS broker exchanges only the connection handshake, so co-op needs no game server or database. It works the same on Vercel, any static host, or `npm run dev`. The host's browser runs the world and the guest sends commands to it, so keep the host's tab open. PeerJS's public STUN/TURN servers handle most home and mobile networks; very locked-down networks may block peer-to-peer connections.
+
+For local testing you can point the game at a self-hosted PeerJS server with `?peerserver=host:port`. Add `?relay` to use the original HTTP relay instead (`npm run dev`, or the Cloudflare Worker with a D1 binding named `DB`).
+
+## Deploying on Vercel
+
+The repository includes `vercel.json`: no install or build step, and `dist/` is served as a static site. Import the repository into Vercel and deploy with the default settings. If the project has a custom build command or output directory set in its settings, clear them so `vercel.json` takes effect. Single player and co-op both work on Vercel.
 
 ## Controls
 
