@@ -76,6 +76,7 @@ export function renderProp(world,prop){
   B:(m,p,s)=>box(g,m,p,s),E:(m,p,s)=>ell(g,m,p,s),C:(m,p,a,b,h)=>cylinder(g,m,p,a,b,h),
   display:(text,x,y,z,w=1.1,h=.65,flat=false)=>{box(g,mat(0x1a252b,.5),[x,y,z],flat?[w+.08,.04,h+.08]:[w+.08,h+.08,.06]);const s=mesh(g,new THREE.PlaneGeometry(w,h),screenMaterial(text,room?.accent??0xc2aa75),flat?[x,y+.025,z]:[x,y,z+.035]);if(flat)s.rotation.x=-Math.PI/2;},
  };
+ for(const [m,kind]of [[k.wood,'wood'],[k.crate,'wood'],[k.fabric,'fabric'],[k.stone,'concrete'],[k.pot,'concrete']])m.userData.surface??=kind;const boxMat=k.box;k.box=i=>{const m=boxMat(i);m.userData.surface??='wood';return m;};
  k.chair=(x,z,exec=false)=>{k.B(k.fabric,[x,.55,z],[.55,.1,.55]);k.B(k.fabric,[x,exec?1.05:.92,z+.25],[.55,exec?.9:.7,.1]);k.C(k.steel,[x,.27,z],.04,.05,.48);k.B(k.steel,[x,.05,z],[.6,.05,.06]);k.B(k.steel,[x,.05,z],[.06,.05,.6]);};
  k.stool=(x,z)=>{k.B(k.fabric,[x,.5,z],[.46,.08,.46]);k.C(k.steel,[x,.25,z],.03,.04,.48);};
  k.desk=(x,z,w,d,computer)=>{k.B(k.wood,[x,1.02,z],[w,.1,d]);for(const dx of [-w/2+.08,w/2-.08])k.B(k.steel,[x+dx,.5,z],[.07,1,d-.1]);if(computer){k.display('SYSTEM ONLINE',x,1.45,z-d/2+.15,.7,.42);k.B(k.steel,[x,1.15,z-d/2+.15],[.05,.22,.05]);k.B(k.black,[x,1.08,z+.12],[.55,.03,.18]);}else k.B(k.white,[x-.3,1.08,z],[.4,.01,.3]);};

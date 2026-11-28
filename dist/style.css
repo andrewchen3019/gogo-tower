@@ -59,3 +59,5 @@
 .lift-display>span{font-size:11px;letter-spacing:1.4px;color:#8fc3e0}
 .lift-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
 #lift-coins{font-size:11px;letter-spacing:1.2px;color:#b5bfac}
+
+#quality{margin-left:10px;background:#0f1c19;color:#f0e6c8;border:1px solid #a1b19455;padding:4px 6px;font:inherit;font-size:11px;max-width:100%}

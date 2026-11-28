@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "check": "node --check dist/furnish.js && node --check dist/fire.js && node --check dist/weapons.js && node --check dist/dialogue.js && node --check dist/game.js && node --check dist/models.js && node --check dist/effects.js && node --check dist/world.js && node --check dist/layout.js && node --check dist/inventory.js && node --check dist/voxels.js && node --check dist/rooms.js && node --check dist/departments.js && node --check dist/base-plan.js && node --check dist/exterior.js && node --check dist/movement.js && node --check dist/field-audio.js && node --check dist/district.js && node --check dist/combat.js && node --check dist/coop-client.js && node --check worker/relay.js && node --check server.mjs",
+    "check": "node --check dist/realism.js && node --check dist/furnish.js && node --check dist/fire.js && node --check dist/weapons.js && node --check dist/dialogue.js && node --check dist/game.js && node --check dist/models.js && node --check dist/effects.js && node --check dist/world.js && node --check dist/layout.js && node --check dist/inventory.js && node --check dist/voxels.js && node --check dist/rooms.js && node --check dist/departments.js && node --check dist/base-plan.js && node --check dist/exterior.js && node --check dist/movement.js && node --check dist/field-audio.js && node --check dist/district.js && node --check dist/combat.js && node --check dist/coop-client.js && node --check worker/relay.js && node --check server.mjs",
     "test": "node --test tests/*.test.mjs",
     "db:generate": "drizzle-kit generate",
     "build": "node scripts/build-worker.mjs"

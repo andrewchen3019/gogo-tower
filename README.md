@@ -91,6 +91,15 @@ Lion’s hits immediately flash the screen red, show the health lost, and play a
 
 Explosions include radial damage falloff, cover attenuation, dynamic flash lighting, fire, smoke, ballistic fragments, sparks, expanding rings, scorch marks, and camera shake. Plush characters expose stuffing when hit and collapse when defeated. This is an arcade destruction simulation: ceilings, floor slabs, and the tower's supporting structure do not collapse. Floors are generated rather than individually authored.
 
+## Graphics
+
+Every static surface in the tower, base and city gets a procedural detail texture: concrete, brushed metal, paint, wood or fabric. The texture is projected in world space, so walls, furniture, vehicles and ground share one texel density with no stretching. The same detail drives bump shading and roughness variation. Characters keep their plush textures. Every solid object casts and receives shadows, and the sun's shadow map follows you across the whole base.
+
+Choose a **Graphics** preset in the pause menu (saved per browser):
+- **Ultra** (default): 4096 sun shadow map, shadow-casting ceiling lights indoors, ambient occlusion (GTAO) and environment reflections.
+- **High**: textures, 2048 sun shadows and reflections. Use this if Ultra is slow.
+- **Low**: no shadows or detail textures, for the fastest frame rate.
+
 ## Model viewer
 
 Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, scroll to zoom, toggle wireframe, or download each model as GLB with embedded textures. Models interpret the supplied single-view references; they are not photogrammetry scans. Characters use articulated mesh groups for in-game animation; GLB exports are static meshes.
@@ -118,4 +127,4 @@ Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, 
 
 Run `npm run check` and `npm test`. Regression checks cover: reachability of every room and the stair tower on all 100 floors, around the furniture; furniture staying inside rooms without overlapping; distinct plans for every floor; plan-archetype rotation; L-shaped rooms and multi-door corridors; continuous stair-tower walking surfaces in both roles; doorway safety; floor hand-over; weapon roles, reloading and fuel conversion; weapon saves; radar range upgrades; wall-occlusion levels; and dialogue variety. They also keep the earlier economy, co-op relay, voxel and save-migration checks. Local browser checks exercised the outdoor entrance into the lobby; climbing a stair tower through the seamless swap and opening the door onto the next floor; patrol movement; radio and chatter captions; every weapon (including the sniper scope); grenade fires spreading to furniture and bears; the bear map on several archetypes; floor 100; and a two-player co-op session in which both players entered floor 1. These checks do not represent a manual playthrough of every floor.
 
-Third-party library license: `dist/vendor/LICENSE-three.txt`. Reference artwork remains the user's supplied material.
+Third-party library licenses: `dist/vendor/LICENSE-three.txt` (three.js and the vendored add-ons in `dist/vendor/addons`) and `dist/vendor/LICENSE-peerjs.txt`. Reference artwork remains the user's supplied material.
