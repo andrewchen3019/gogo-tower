@@ -69,6 +69,8 @@ export class FieldAudio{
  }
  // Legacy entry point for the recorded lines.
  voice(enemy,key,listener,yaw){return this.say(CLIPS[key],{speaker:{id:enemy.id,name:enemy.boss?'GOGO':'BEAR',pos:()=>enemy.model.position.clone().setY(enemy.model.position.y+1.5),boss:enemy.boss},clip:key});}
- silence(){if(this.wind&&this.audio.ctx)this.wind.g.gain.setTargetAtTime(0,this.audio.ctx.currentTime,.08);if(this.fire&&this.audio.ctx)this.fire.g.gain.setTargetAtTime(0,this.audio.ctx.currentTime,.08);for(const s of this.active){try{s.stop();}catch{}}this.active.clear();}
+ // Base alarm: a wailing siren from the nearest loudspeaker while any squad is on alert.
+ siren(pos,on){const a=this.audio;if(!a.ctx)return;const c=a.ctx;if(!this.sirenNode){const e=this.spatial(()=>this.sirenPos,{ref:9,rolloff:.6,occlude:false});const o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=720;lfo.frequency.value=.32;lg.gain.value=230;lfo.connect(lg);lg.connect(o.frequency);f.type='bandpass';f.frequency.value=900;f.Q.value=.9;o.connect(f);f.connect(g);g.connect(e.input);g.gain.value=0;o.start();lfo.start();this.sirenNode={g,e};}if(pos)this.sirenPos=pos;this.sirenNode.g.gain.setTargetAtTime(a.enabled&&on&&pos?.3:0,c.currentTime,.5);}
+ silence(){if(this.wind&&this.audio.ctx)this.wind.g.gain.setTargetAtTime(0,this.audio.ctx.currentTime,.08);if(this.fire&&this.audio.ctx)this.fire.g.gain.setTargetAtTime(0,this.audio.ctx.currentTime,.08);if(this.sirenNode&&this.audio.ctx)this.sirenNode.g.gain.setTargetAtTime(0,this.audio.ctx.currentTime,.08);for(const s of this.active){try{s.stop();}catch{}}this.active.clear();}
 }
 export {CLIPS};

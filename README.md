@@ -35,7 +35,9 @@ If pointer lock is blocked, drag to aim. Walk over supplies to store them, inclu
 
 ## Campaign, floor plans, and patrols
 
-The campaign begins outside, 130 metres from the tower. Get past the guards at the fenced checkpoint and courtyard, then walk through the main entrance straight into the floor 1 lobby.
+The campaign begins in **Gogo City**, on an avenue south of the Gogo Tower military base. The base is a walled compound about 300 m across, with the tower at its centre and watchtowers on the walls. Its districts are: the main gate checkpoint, barracks, training yard, armory bunker, field hospital, supply warehouse, motor pool, parade ground, gun emplacements, west power station, radar station, tower plaza, communications, headquarters, helipad and fuel depot. Nine buildings are enterable, with real doors, destructible walls, windows and furniture: two barracks, the armory, field hospital, warehouse, garage, radar control, headquarters and communications. They hold supplies: an SMG crate, ammunition, potions, armor, grenades and coins. Bear squads patrol each district along the base roads and into the buildings. Sentries hold four watchtowers, searchlights sweep the grounds, and an alarm siren sounds from the loudspeakers while any squad is on alert.
+
+The tower's blast doors stay sealed until you destroy the base's **three power generators**: at the west power station, the radar station and the fuel depot. Shoot them, blow them up or burn them down. Each one explodes and alerts the base. With all three down, the blast doors open and you can walk into the floor 1 lobby. Destroyed generators are saved. The bear map shows the whole base, the generators and the district names (press M).
 
 Each floor is generated on a 4 m grid from one of eight plan archetypes: central spine, ring, comb, crossing corridors, atrium, open plan, double corridor and zigzag. Consecutive floors never share an archetype. Corridors run through each plan with many doors and archways. Rooms come in many sizes: one-cell closets, long galleries, L- and T-shaped spaces, and large halls. Each room gets a purpose suited to its size, with department favourites taking the largest spaces. There are 35 room purposes plus corridors, and each is furnished from its own recipe of solid furniture: desks, cubicles, bunks, server racks, lab benches, auditorium seats, fountains and more. Every piece of furniture blocks movement, bullets and line of sight. Furniture is placed so that every doorway and room stays reachable.
 
@@ -104,7 +106,8 @@ Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, 
 - `dist/weapons.js`: weapon stats, falloff, pellets and reloading
 - `dist/fire.js`: persistent fires, spreading, charring and fire lighting
 - `dist/dialogue.js`: bear chatter, radio traffic and line selection
-- `dist/exterior.js`, `dist/district.js`: fenced infiltration level, satellite terrain, detailed city scenery, and guard navigation
+- `dist/base-plan.js`: military base data (districts, roads, buildings, generators, patrols, loot) and waypoint navigation
+- `dist/exterior.js`, `dist/district.js`: the base and Gogo City: walls, buildings, generators, blast doors, watchtowers, scenery, satellite terrain and the base map
 - `dist/field-audio.js`: HRTF spatial audio with wall occlusion, synthesized and recorded bear voices, walkie-talkie processing, door foley, fire crackle, footsteps, and subtitles
 - `dist/movement.js`: jump physics, stair-tower doorway safety, and floor hand-over
 - `dist/voxels.js`: collision and damage math
