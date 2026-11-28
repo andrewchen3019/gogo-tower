@@ -61,3 +61,15 @@
 #lift-coins{font-size:11px;letter-spacing:1.2px;color:#b5bfac}
 
 #quality{margin-left:10px;background:#0f1c19;color:#f0e6c8;border:1px solid #a1b19455;padding:4px 6px;font:inherit;font-size:11px;max-width:100%}
+
+#replay{position:fixed;inset:0;pointer-events:none;z-index:6}
+.replay-bar-top,.replay-bar-bottom{position:absolute;left:0;right:0;height:9vh;background:#000;animation:replay-in .5s ease-out both}
+.replay-bar-top{top:0}.replay-bar-bottom{bottom:0}
+@keyframes replay-in{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.replay-label{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;color:#f0e6c8;text-shadow:0 2px 12px #000c}
+.replay-dot{font-size:11px;letter-spacing:3px;color:#ff6b4a;animation:replay-blink 1s steps(2) infinite}
+@keyframes replay-blink{50%{opacity:.25}}
+#replay-cause{font:600 34px 'Barlow Condensed',sans-serif;letter-spacing:2px}
+.replay-label small{font-size:10px;letter-spacing:2px;color:#c9cba5}
+.replay-progress{width:min(360px,70vw);height:3px;background:#ffffff22;margin-top:4px}
+.replay-progress i{display:block;height:100%;width:0;background:#ff6b4a}

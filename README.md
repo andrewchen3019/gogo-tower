@@ -91,6 +91,10 @@ Lion’s hits immediately flash the screen red, show the health lost, and play a
 
 Explosions include radial damage falloff, cover attenuation, dynamic flash lighting, fire, smoke, ballistic fragments, sparks, expanding rings, scorch marks, and camera shake. Plush characters expose stuffing when hit and collapse when defeated. This is an arcade destruction simulation: ceilings, floor slabs, and the tower's supporting structure do not collapse. Floors are generated rather than individually authored.
 
+## Death replay
+
+When Lion is defeated in single player, the last few seconds replay before the end screen, in slow motion from an orbiting third-person camera. Bears move and fire exactly as they did, bullets and grenades fly in, explosions replay, stuffing bursts out on every hit and Lion topples. The replay names the cause: shot by a specific bear, blasted by Gogo, caught in your own grenade or a barrel explosion, burned, or a fall. Press Space, Esc or click to skip. In co-op, a downed player waits for a revive instead.
+
 ## Graphics
 
 Every static surface in the tower, base and city gets a procedural detail texture: concrete, brushed metal, paint, wood or fabric. The texture is projected in world space, so walls, furniture, vehicles and ground share one texel density with no stretching. The same detail drives bump shading and roughness variation. Characters keep their plush textures. Every solid object casts and receives shadows, and the sun's shadow map follows you across the whole base.
