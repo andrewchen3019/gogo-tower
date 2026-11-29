@@ -13,6 +13,8 @@ export const LINES={
  burning:['I am on fire! I am on fire!','Hot! Hot! Hot!','Put me out! Somebody put me out!'],
  reload:['Reloading!','Changing magazines!','Cover me, reloading!'],
  door:['Who left this door open?','Door is open. Check the next room.'],
+ underfire:['Taking fire!','Sniper! Get down!','Shots from over there!','Where is that coming from?','Return fire!','Contact, long range!','We are pinned! Push up!'],
+ noise:['Gunfire! Over there!','That was an explosion! Move!','Shots fired, check it out!','Something blew up. Go, go!','Did you hear that? Weapons fire!'],
  gogo:['You will never take my treasure!','So the little lion made it to the top.','Guards! Bring me that lion!','One hundred floors and you still think you can win?','My treasure. Mine!']
 };
 // In-person conversations: [first speaker, reply].

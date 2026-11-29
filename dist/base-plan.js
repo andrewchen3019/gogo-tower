@@ -51,7 +51,7 @@ export function outdoorLayout(seed){
   {id:'gate',room:yards.gate,count:3},{id:'barracks',room:yard(-107,112),count:2},{id:'training',room:yards.training,count:2},{id:'warehouse',room:yards.motor===null?0:yard(38,72),count:2},
   {id:'motor',room:yards.motor,count:2},{id:'power',room:yards.power,count:3},{id:'radar',room:yards.radar,count:3},{id:'hq',room:yards.hq,count:2},{id:'fuel',room:yards.fuel,count:3},{id:'plaza',room:yards.plazaFront,count:2}
  ].map(g=>({...g,count:g.count+(rand()<.35?1:0),stairs:false}));
- groups.push({id:'sentries',room:yards.gate,count:4,stairs:false,stationary:true,posts:[[-145,155],[145,155],[-145,-145],[145,-145]].map(([x,z])=>({x:x+(x<0?1:-1)*.6,z:z+(z<0?1:-1)*.6,y:6.2}))});
+ groups.push({id:'sentries',room:yards.gate,count:4,stairs:false,stationary:true,posts:[[-145,155],[145,155],[-145,-145],[145,-145]].map(([x,z])=>({x:x+(x<0?1:-1)*.6,z:z+(z<0?1:-1)*.6,y:6.23,tower:{x,z}}))});
  const loot=[{id:'approach-potion',type:'potions',x:-3,z:276},{id:'approach-grenade',type:'grenades',x:3,z:275},{id:'gate-potion',type:'potions',x:-14,z:150},
   {id:'armory-weapon',type:'weapon',weapon:'smg',x:-38,z:137.5,quantity:1},{id:'armory-ammo',type:'ammo',quantity:24,x:-33,z:136},{id:'armory-grenades',type:'grenades',x:-43,z:136},
   {id:'hospital-potion-1',type:'potions',x:34,z:136},{id:'hospital-potion-2',type:'potions',x:42,z:136},{id:'hospital-armor',type:'armor',quantity:25,x:38,z:133},
