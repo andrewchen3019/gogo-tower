@@ -19,3 +19,9 @@ test('patrol waypoints connect the whole base, including every building interior
  const roaming=l.groups.filter(g=>!g.stationary),sentries=l.groups.find(g=>g.stationary);assert.ok(roaming.length>=9);assert.ok(sentries.posts.every(p=>p.y>5));
  assert.ok(l.loot.some(p=>p.type==='weapon')&&l.loot.some(p=>p.type==='armor')&&l.loot.filter(p=>p.type==='coins').length>=8);
 });
+test('the base is generous with coins, potions and armor, and the sniper is cheap',async()=>{
+ const {WEAPONS}=await import('../dist/weapons.js');const l=outdoorLayout(3),sum=t=>l.loot.filter(p=>p.type===t).reduce((n,p)=>n+(p.quantity||1),0);
+ assert.ok(sum('coins')>=600);assert.ok(sum('potions')>=20);assert.ok(sum('armor')>=100);assert.ok(WEAPONS.sniper.cost<=sum('coins')/5);
+ assert.equal(new Set(l.loot.map(p=>p.id)).size,l.loot.length);
+ for(const p of l.loot.filter(p=>!['approach-potion','approach-grenade'].includes(p.id)))assert.ok(p.x>BASE.x0&&p.x<BASE.x1&&p.z>BASE.z0&&p.z<BASE.z1,p.id);
+});

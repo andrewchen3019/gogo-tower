@@ -59,6 +59,10 @@ export function outdoorLayout(seed){
   {id:'garage-grenades',type:'grenades',x:107,z:133},{id:'hq-coins-1',type:'coins',quantity:40,x:-51.5,z:-112},{id:'hq-coins-2',type:'coins',quantity:40,x:-24.5,z:-112},{id:'hq-armor',type:'armor',quantity:25,x:-38,z:-110},
   {id:'comms-coins',type:'coins',quantity:20,x:-107,z:-105},{id:'radar-coins',type:'coins',quantity:20,x:100,z:11}];
  for(const [i,id]of [yards.training,yards.parade,yards.guns,yards.helipad,yards.power,yards.plazaW,yards.plazaE,yards.motor,yards.fuel,yards.comms].entries()){const r=rooms[id];loot.push({id:'base-coins-'+i,type:'coins',quantity:10+(i%4)*4,x:r.x+1.2,z:r.z+1.6});if(i%2===0)loot.push({id:'base-ammo-'+i,type:'ammo',quantity:24,x:r.x-1.4,z:r.z+1.2});}
+ // Extra pickups: coins along the roads, a stash in every building, and potions/armor in the yards.
+ const roads=rooms.filter(r=>r.tag==='road');roads.forEach((r,i)=>{if(i%4===0&&Math.abs(r.z)<150&&!(Math.abs(r.x)<20&&r.z<20&&r.z>-30))loot.push({id:'road-coins-'+i,type:'coins',quantity:6+(i%5)*2,x:r.x+2.6,z:r.z+2.6});});
+ for(const b of BUILDINGS){const cz=b.z+(b.partitions?5:0);loot.push({id:b.id+'-coins-a',type:'coins',quantity:15,x:b.x-1.6,z:cz},{id:b.id+'-coins-b',type:'coins',quantity:15,x:b.x+1.6,z:cz},{id:b.id+'-potion',type:'potions',x:b.x,z:cz+1.4});}
+ for(const [i,id]of Object.values(yards).entries()){const r=rooms[id];loot.push({id:'yard-potion-'+i,type:'potions',x:r.x+1.6,z:r.z-1.4});if(i%3===0)loot.push({id:'yard-armor-'+i,type:'armor',quantity:25,x:r.x-1.6,z:r.z-1.6});}
  const barrels=[[118,100],[121,98],[96,84],[-118,-2],[-100,-20],[120,-96],[122,-102],[86,-128],[44,98],[-60,96]].map(([x,z])=>({x,z}));
  return{outdoor:true,rooms,links,groups,edges:[],facade:[],props:[],loot,barrels,buildings,roads:ROADS,cityRoads:CITY_ROADS,roadWidth:9,zones:ZONES,generators:GENERATORS,department:departmentFor(11),speakers:[[0,100],[-75,20],[75,20],[0,-60],[-107,60],[107,60]]};
 }

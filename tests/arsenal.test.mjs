@@ -22,7 +22,7 @@ test('reloading any weapon conserves reserve rounds; the flamethrower turns roun
 });
 test('weapons are bought once, saved with their magazines and survive a resume',()=>{
  const wallet={coins:100,upgrades:cleanLoadout({}).upgrades},kit={weapons:['rifle'],mags:{}};
- assert.equal(buyWeapon(wallet,kit,'sniper'),false);assert.equal(wallet.coins,100);
+ assert.equal(buyWeapon(wallet,kit,'flamethrower'),false);assert.equal(wallet.coins,100);
  assert.equal(buyWeapon(wallet,kit,'smg'),true);assert.equal(wallet.coins,15);assert.equal(buyWeapon(wallet,kit,'smg'),false);assert.deepEqual(kit.weapons,['rifle','smg']);assert.equal(kit.mags.smg,36);
  const loadout=cleanLoadout({...kit,weapon:'smg',coins:15});assert.equal(loadout.weapon,'smg');
  const run={version:3,floor:7,seed:1,health:90,...loadout,entryLoadout:cleanLoadout({}),pickups:[{id:'weapon-6',type:'weapon',weapon:'shotgun',x:1,z:2,y:0,quantity:1}],collected:[],defeated:[]};
