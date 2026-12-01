@@ -73,3 +73,5 @@
 .replay-label small{font-size:10px;letter-spacing:2px;color:#c9cba5}
 .replay-progress{width:min(360px,70vw);height:3px;background:#ffffff22;margin-top:4px}
 .replay-progress i{display:block;height:100%;width:0;background:#ff6b4a}
+
+#wanted{display:block;font-size:20px;letter-spacing:3px;color:#ffd36b;text-shadow:0 0 8px #000a;min-height:0}#wanted:empty{display:none}#wanted.hot{animation:wanted-flash .6s steps(2) infinite}@keyframes wanted-flash{50%{color:#ff7a4d}}

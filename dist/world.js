@@ -4,7 +4,7 @@ import {ELEVATOR,insideElevator,generateLayout,createNavigation,supportHeight,se
 import {makePanel,intersectsBody,damageCell} from './voxels.js';
 import {renderProp,decorateRoom,batchDetails} from './rooms.js';
 import {safeStairStep,towerAt} from './movement.js';
-const cube=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D(),white=new THREE.Color(0xffffff);
+const cube=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D(),white=new THREE.Color(0xffffff);cube.userData.shared=true;
 const concreteCache=new Map();
 function concrete(color){if(concreteCache.has(color))return concreteCache.get(color);const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#b2b0a6';ctx.fillRect(0,0,128,128);const rand=seededRandom(color);for(let i=0;i<9000;i++){const n=rand()*255;ctx.fillStyle=`rgba(${n},${n},${n},.23)`;ctx.fillRect(rand()*128,rand()*128,1+rand(),1+rand());}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshStandardMaterial({color,map:t,bumpMap:t,bumpScale:.023,roughness:.92});concreteCache.set(color,m);return m;}
 class Surface{
@@ -133,7 +133,7 @@ export class MazeWorld{
  safeStep(from,to,r=.32){return safeStairStep(from,to,this.towers,r);}
  towerAt(x,z){return towerAt(this.towers,x,z);}
  roomAt(x,z){const i=roomIndex(this.layout,x,z);return i===null||i===undefined?null:this.layout.rooms[i]||null;}
- blocked(x,z,feet=0,r=.34,height=1.8){for(const s of this.surfaces)if(s.blocks(x,z,feet,r,height))return true;for(const m of this.solids)if(m.parent&&intersectsBody(m.userData.obstacle,x,z,feet,r,height))return true;return false;}
+ blocked(x,z,feet=0,r=.34,height=1.8){for(const s of this.surfaces)if(s.blocks(x,z,feet,r,height))return true;for(const m of this.solids)if(m.parent&&intersectsBody(m.userData.obstacle,x,z,feet,r,height))return true;if(this.staticIndex)for(const b of this.staticIndex.near(x,z,r+.1))if(intersectsBody(b,x,z,feet,r,height))return true;return false;}
  nearestDoor(p,max=2.6){let nearest=null,d=max;for(const door of this.doors){const dist=Math.hypot(p.x-door.center.x,p.z-door.center.z);if(dist<d&&Math.abs(p.y-(door.base+1.65))<1.8&&door.cells.some(c=>c.hp>0)){nearest=door;d=dist;}}return nearest;}
  toggleDoor(d,forceOpen=false,from=null){if(!d)return false;if(d.locked){this.onDoor?.(d,'locked');return false;}const opening=forceOpen||!d.open;if(opening===d.open)return true;if(opening&&from)d.direction=d.edge.axis==='x'?(from.z>=d.center.z?1:-1):(from.x<d.center.x?1:-1);d.open=opening;d.idle=0;d.closing=!opening;this.onDoor?.(d,opening?'open':'close');return true;}
  autoDoors(p){const d=this.nearestDoor(new THREE.Vector3(p.x,p.y+1.65,p.z),1.9);if(d&&!d.open&&!d.locked)this.toggleDoor(d,true,p);}
@@ -152,7 +152,7 @@ export class MazeWorld{
    if(d.autoClose&&d.open){const near=[p,...actors].some(a=>a&&Math.hypot(a.x-d.center.x,a.z-d.center.z)<2.4&&Math.abs((a.y??d.base)-d.base)<3);d.idle=near?0:d.idle+dt;if(d.idle>2.2){d.open=false;d.closing=true;this.onDoor?.(d,'close');}}}
   const el=this.elevator;if(el){el.amount=THREE.MathUtils.damp(el.amount,el.open?1:0,7,dt);for(const l of el.leaves)l.g.position.x=ELEVATOR.door.x+l.side*(.46+el.amount*.9);el.collider.userData.obstacle.hp=el.amount>.85?0:Infinity;}
   this.root.updateMatrixWorld(true);const r=this.layout.cells?roomIndex(this.layout,p.x,p.z):null;if(r!==null&&r!==undefined&&p.y<4&&p.y>-1)this.explored.add(r);this.lightingClock-=dt;if(this.lightingClock<=0){this.lightingClock=.4;const fixtures=[...this.fixtures].sort((a,b)=>a.distanceToSquared(p)-b.distanceToSquared(p));this.lights.forEach((l,i)=>{if(fixtures[i])l.position.copy(fixtures[i]);});}}
- dispose(){this.scene.remove(this.root);const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isLight)o.dispose();if(o.isMesh){if(o.isInstancedMesh)o.dispose();geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});for(const g of geometries)if(g!==cube)g.dispose();for(const m of materials){if(m.userData.dynamicTexture)m.map?.dispose();if(m.userData.disposable||m.userData.dynamicTexture)m.dispose();}}
+ dispose(){this.scene.remove(this.root);const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isLight)o.dispose();if(o.isMesh){if(o.isInstancedMesh)o.dispose();geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});for(const g of geometries)if(!g.userData.shared)g.dispose();for(const m of materials){if(m.userData.dynamicTexture)m.map?.dispose();if(m.userData.disposable||m.userData.dynamicTexture)m.dispose();}}
  // Bear map: a player-centred radar. Upgrades widen the radius; M shows the whole floor.
  drawMap(ctx,p,yaw,bears=[],{radius=12,expanded=false,time=0,spotted=[]}={}){
   const w=ctx.canvas.width,h=ctx.canvas.height,L=this.layout;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0d1c19ec';ctx.fillRect(0,0,w,h);

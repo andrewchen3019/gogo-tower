@@ -3,7 +3,11 @@ import {addDistrict} from './district.js';
 import {MazeWorld} from './world.js';
 import {box,ell,cylinder,mesh,mat,label,createTower} from './models.js';
 import {seededRandom} from './layout.js';
-import {BASE,ZONES,BUILDINGS,GENERATORS,TOWER_BLOCK,WATCHTOWERS,zoneAt,insideBuilding,doorPoint,outdoorLayout,outdoorNavigation} from './base-plan.js';
+import {BASE,ZONES,BUILDINGS,GENERATORS,TOWER_BLOCK,WATCHTOWERS,zoneAt,insideBuilding,doorPoint,outdoorLayout,outdoorNavigation,cityPlan} from './base-plan.js';
+import {buildCity} from './city.js';
+import {CITY,XL,ZL,insideBase} from './city-plan.js';
+import {Vehicles,roadGraph} from './vehicles.js';
+import {CityLife} from './city-life.js';
 export {BASE,zoneAt,outdoorLayout,outdoorNavigation};
 import {renderProp,batchDetails} from './rooms.js';
 import {makePanel} from './voxels.js';
@@ -17,7 +21,7 @@ export class ExteriorWorld extends MazeWorld{
  build(){
   this.outside=true;this.wallMaterial=mat(0x859090);this.searchlights=[];this.generators=[];this.fixtureSpots=[];
   const root=this.root,cement=mat(0x83908e,.87),steel=mat(0x445961,.42,.7),yellow=mat(0xe4bd65),red=mat(0xa8433a,.5,.3),olive=mat(0x56614a,.7,.2),sand=mat(0xa89a76,.95);
-  this.solid(mat(0x39464b,.94),[0,-.18,60],[380,.36,500],{body:false}).castShadow=false;
+  this.solid(mat(0x39464b,.94),[0,-.18,45],[900,.36,1000],{body:false}).castShadow=false;
   // Gogo Tower stands in the middle of the base.
   const tower=createTower();tower.scale.set(2.5,1,2.5);tower.position.y=-.3;root.add(tower);
   this.solid(steel,[0,3,-3],[35,6,32]);
@@ -46,7 +50,13 @@ export class ExteriorWorld extends MazeWorld{
   const moon=ell(root,new THREE.MeshBasicMaterial({color:0xf6e8bc}),[-75,112,-130],[4,4,4]);const stars=new THREE.BufferGeometry(),points=[];const rand=seededRandom(99);for(let i=0;i<250;i++)points.push((rand()-.5)*400,35+rand()*150,-100-rand()*150);stars.setAttribute('position',new THREE.Float32BufferAttribute(points,3));root.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xb9ced5,size:.17})));
   addDistrict(this);
   batchDetails(this.detail);this.detail.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+  // Gogo City around the base: streets, every building, parked cars, traffic and pedestrians.
+  const plan=cityPlan();this.cityPlan=plan;this.city=buildCity(this,plan);this.vehicles=new Vehicles(this.scene,plan,roadGraph(plan.nav));this.life=new CityLife(this.scene,plan);
+  this.cityBuildings=new Map();for(const b of plan.buildings){const k=Math.floor(b.x/60)+','+Math.floor(b.z/60);if(!this.cityBuildings.has(k))this.cityBuildings.set(k,[]);this.cityBuildings.get(k).push(b);}
  }
+ // The city building (if any) that contains a point.
+ cityBuildingAt(x,z,pad=0){const cx=Math.floor(x/60),cz=Math.floor(z/60);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of this.cityBuildings?.get((cx+i)+','+(cz+j))||[])if(Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return b;return null;}
+ dispose(){this.city?.dispose();this.vehicles?.dispose();this.life?.dispose();super.dispose();}
  // Scenery for each district of the base. Solid things block movement and can burn.
  addZones({cement,steel,yellow,red,olive,sand}){
   const root=this.root,S=(m,p,s,o={flammable:true})=>this.solid(m,p,s,o);
@@ -105,19 +115,24 @@ export class ExteriorWorld extends MazeWorld{
  generatorsLeft(){return this.generators.filter(g=>!g.destroyed).length;}
  setBlastOpen(open){if(this.blastDoor.open===open)return;this.blastDoor.open=open;if(open){this.solids=this.solids.filter(s=>s!==this.blastDoor.solid);this.targets=this.targets.filter(s=>s!==this.blastDoor.solid);this.blastDoor.solid.visible=false;for(const s of this.blastDoor.stripes)s.visible=false;}}
  height(x,z){const W=BASE.walk;return x>=W.x0&&x<=W.x1&&z>=W.z0&&z<=W.z1?0:null;}
- ceilingAt(x,z){const b=insideBuilding(x,z);return b?b.h-.05:Infinity;}
+ ceilingAt(x,z){const b=insideBuilding(x,z);if(b)return b.h-.05;return this.cityBuildingAt(x,z)?4.3:Infinity;}
  safeStep(from,to,r=.32){const W=BASE.walk;return to.x>=W.x0+r&&to.x<=W.x1-r&&to.z>=W.z0+r&&to.z<=W.z1-r;}
- roomAt(x,z){return{name:zoneAt(x,z),type:null};}
+ roomAt(x,z){const b=this.cityBuildingAt(x,z);return{name:b?b.name:zoneAt(x,z),type:null,building:b};}
  update(dt,p,actors){super.update(dt,p,actors);const t=performance.now()*.0002;for(let i=0;i<this.searchlights.length;i++){const l=this.searchlights[i];l.target.position.x=Math.sin(t+i*2)*(i<2?60:110);l.target.position.z=(i<2?110:-90)+Math.cos(t*1.3+i)*35;}
   if(this.radarDish)this.radarDish.rotation.y+=dt*.6;for(const g of this.generators)if(!g.destroyed)g.lamp.visible=Math.sin(performance.now()*.006+g.x)>-.2;else g.lamp.visible=false;
   const b=this.blastDoor;b.amount=THREE.MathUtils.damp(b.amount,b.open?1:0,1.6,dt);b.leaves.forEach((l,i)=>l.position.x=(i?1:-1)*(1.75+b.amount*3.4));}
  atEntrance(p){return this.blastDoor.open&&Math.abs(p.x)<2.7&&p.z<16.4&&p.z>13.5;}
- drawMap(ctx,p,yaw,bears=[],{radius=12,expanded=false,time=0}={}){
+ drawMap(ctx,p,yaw,bears=[],{radius=12,expanded=false,time=0,...extras}={}){
   const w=ctx.canvas.width,h=ctx.canvas.height,L=this.layout;ctx.clearRect(0,0,w,h);ctx.fillStyle='#10212a';ctx.fillRect(0,0,w,h);
-  const view=expanded?180:Math.max(45,radius+12),cx=expanded?0:p.x,cz=expanded?60:p.z,scale=Math.min(w,h)/2/view,P=(x,z)=>[w/2+(x-cx)*scale,h/2+(z-cz)*scale];
+  const view=expanded?490:Math.max(45,radius+12),cx=expanded?0:p.x,cz=expanded?45:p.z,scale=Math.min(w,h)/2/view,P=(x,z)=>[w/2+(x-cx)*scale,h/2+(z-cz)*scale];
   const rect=(x0,z0,x1,z1,fill,stroke)=>{const [a,b]=P(x0,z0),[c,d]=P(x1,z1);if(fill){ctx.fillStyle=fill;ctx.fillRect(a,b,c-a,d-b);}if(stroke){ctx.strokeStyle=stroke;ctx.strokeRect(a,b,c-a,d-b);}};
-  rect(BASE.x0,BASE.z0,BASE.x1,BASE.z1,'#1b2d28',null);ctx.lineWidth=1;
-  ctx.strokeStyle='#33433f';ctx.lineWidth=Math.max(2,L.roadWidth*scale*.7);ctx.lineCap='butt';for(const [[x0,z0],[x1,z1]]of [...L.roads,...L.cityRoads]){const [a,b]=P(x0,z0),[c,d]=P(x1,z1);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  
+  rect(BASE.x0,BASE.z0,BASE.x1,BASE.z1,'#1b2d28',null);ctx.lineWidth=1;const C=this.cityPlan,vis=(x0,z0,x1,z1)=>x1>cx-view*1.5&&x0<cx+view*1.5&&z1>cz-view*1.5&&z0<cz+view*1.5;
+  for(const blk of C.blocks)if(vis(blk.x0,blk.z0,blk.x1,blk.z1))rect(blk.x0+CITY.road/2,blk.z0+CITY.road/2,blk.x1-CITY.road/2,blk.z1-CITY.road/2,blk.park?'#2f4a33':'#2a3833',null);
+  ctx.strokeStyle='#4a5653';ctx.lineCap='butt';ctx.lineWidth=Math.max(1.5,CITY.road*scale);for(const [[x0,z0],[x1,z1]]of C.roads){const [a,b]=P(x0,z0),[c,d]=P(x1,z1);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  for(const b of C.buildings)if(vis(b.x-b.w/2,b.z-b.d/2,b.x+b.w/2,b.z+b.d/2))rect(b.x-b.w/2,b.z-b.d/2,b.x+b.w/2,b.z+b.d/2,b.shop==='police'?'#3d4e7a':'#56605a',expanded?null:'#7d877c');
+  if(!expanded&&scale>1.2){ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillStyle='#e4d7a8cc';for(const b of C.buildings){if(Math.abs(b.x-cx)>view||Math.abs(b.z-cz)>view)continue;const [x,z]=P(b.x,b.z);ctx.fillText(b.name.toUpperCase().slice(0,18),x,z+3);}}
+  ctx.strokeStyle='#33433f';ctx.lineWidth=Math.max(2,L.roadWidth*scale*.7);for(const [[x0,z0],[x1,z1]]of L.roads){const [a,b]=P(x0,z0),[c,d]=P(x1,z1);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
   ctx.lineWidth=2;ctx.strokeStyle='#8a9a96';const [g0]=P(BASE.gate.x0,0),[g1]=P(BASE.gate.x1,0),[,gz]=P(0,BASE.z1),[l,t]=P(BASE.x0,BASE.z0),[r]=P(BASE.x1,0);ctx.beginPath();ctx.moveTo(g0,gz);ctx.lineTo(l,gz);ctx.lineTo(l,t);ctx.lineTo(r,t);ctx.lineTo(r,gz);ctx.lineTo(g1,gz);ctx.stroke();
   ctx.lineWidth=1;for(const b of L.buildings)rect(b.x-b.w/2,b.z-b.d/2,b.x+b.w/2,b.z+b.d/2,'#5d6a5c','#a2ab90');
   rect(TOWER_BLOCK.x0,TOWER_BLOCK.z0,TOWER_BLOCK.x1,TOWER_BLOCK.z1,'#7f8c88','#f4d49b');
@@ -125,8 +140,9 @@ export class ExteriorWorld extends MazeWorld{
   for(const g of this.generators){const [x,z]=P(g.x,g.z);ctx.fillStyle=g.destroyed?'#5a5a5a':'#ff6b4a';ctx.beginPath();ctx.moveTo(x,z-6);ctx.lineTo(x+5,z+4);ctx.lineTo(x-5,z+4);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.fillText(g.destroyed?'×':'⚡',x,z+3);}
   if(expanded){ctx.font='bold 6px sans-serif';ctx.fillStyle='#c9cba5cc';for(const zn of L.zones){if(zn.name==='Gogo City'||zn.name==='Tower plaza')continue;const [x,z]=P((zn.x0+zn.x1)/2,(zn.z0+zn.z1)/2),words=zn.name.toUpperCase().split(' ');ctx.fillText(words[0],x,z-9);if(words.length>1)ctx.fillText(words.slice(1).join(' '),x,z-2);}}
   const [px,pz]=P(p.x,p.z);ctx.strokeStyle='#dc8e5d55';ctx.beginPath();ctx.arc(px,pz,radius*scale,0,Math.PI*2);ctx.stroke();
+  for(const c of extras.cars||[]){const [x,y]=P(c.x,c.z);ctx.fillStyle='#8fc3e0';ctx.fillRect(x-1.5,y-1.5,3,3);}
   for(const g of bears){const [x,y]=P(g.x,g.z);ctx.fillStyle=g.seen?'#ff6b4a':'#e18b64';ctx.fillRect(x-2.5,y-2.5,5,5);}
   ctx.save();ctx.translate(px,pz);ctx.rotate(-yaw);ctx.fillStyle='#ffebaa';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-4.5,5);ctx.lineTo(4.5,5);ctx.closePath();ctx.fill();ctx.restore();
-  ctx.fillStyle='#c9cba5';ctx.font='bold 9px sans-serif';ctx.textAlign='left';ctx.fillText('BASE RADAR '+Math.round(radius)+' m · '+this.generatorsLeft()+' GENERATORS LEFT',6,h-7);
+  ctx.fillStyle='#c9cba5';ctx.font='bold 9px sans-serif';ctx.textAlign='left';ctx.fillText((insideBase(p.x,p.z)?'BASE RADAR ':'CITY RADAR ')+Math.round(radius)+' m · '+this.generatorsLeft()+' GENERATORS LEFT'+(extras.wanted?' · WANTED '+'★'.repeat(extras.wanted):''),6,h-7);
  }
 }

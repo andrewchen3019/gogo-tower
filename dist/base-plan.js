@@ -1,9 +1,12 @@
 import {seededRandom} from './layout.js';
 import {departmentFor} from './departments.js';
+import {generateCity,CITY} from './city-plan.js';
+// One city per session: the plan is deterministic, so every caller shares it.
+let cityCache=null;export function cityPlan(){return cityCache||(cityCache=generateCity(7));}
 // ---------- Gogo City military base (pure layout data) ----------
 // The base is a walled compound 300 m across with Gogo Tower at its centre. Roads, buildings,
 // zones and navigation nodes are plain data so the map, the AI and the tests share them.
-export const BASE={x0:-150,x1:150,z0:-150,z1:160,gate:{x0:-9,x1:9,z:160},walk:{x0:-182,x1:182,z0:-182,z1:304},spawn:{x:0,z:282}};
+export const BASE={x0:-150,x1:150,z0:-150,z1:160,gate:{x0:-9,x1:9,z:160},walk:{x0:-436,x1:436,z0:-436,z1:526},spawn:{x:-10,z:282}};
 export const ROADS=[[[0,158],[0,28]],[[-140,150],[140,150]],[[-140,120],[140,120]],[[-140,60],[140,60]],[[-140,28],[140,28]],[[-140,-40],[140,-40]],[[-140,-72],[140,-72]],[[-140,-140],[140,-140]],[[-140,150],[-140,-140]],[[140,150],[140,-140]],[[-75,150],[-75,-140]],[[75,150],[75,-140]],[[-30,28],[-30,-40]],[[30,28],[30,-40]]];
 export const CITY_ROADS=[[[0,162],[0,304]],[[-178,172],[178,172]],[[-178,172],[-178,-178]],[[178,172],[178,-178]],[[-178,-178],[178,-178]]];
 export const ZONES=[
@@ -63,16 +66,32 @@ export function outdoorLayout(seed){
  const roads=rooms.filter(r=>r.tag==='road');roads.forEach((r,i)=>{if(i%4===0&&Math.abs(r.z)<150&&!(Math.abs(r.x)<20&&r.z<20&&r.z>-30))loot.push({id:'road-coins-'+i,type:'coins',quantity:6+(i%5)*2,x:r.x+2.6,z:r.z+2.6});});
  for(const b of BUILDINGS){const cz=b.z+(b.partitions?5:0);loot.push({id:b.id+'-coins-a',type:'coins',quantity:15,x:b.x-1.6,z:cz},{id:b.id+'-coins-b',type:'coins',quantity:15,x:b.x+1.6,z:cz},{id:b.id+'-potion',type:'potions',x:b.x,z:cz+1.4});}
  for(const [i,id]of Object.values(yards).entries()){const r=rooms[id];loot.push({id:'yard-potion-'+i,type:'potions',x:r.x+1.6,z:r.z-1.4});if(i%3===0)loot.push({id:'yard-armor-'+i,type:'armor',quantity:25,x:r.x-1.6,z:r.z-1.6});}
+ // Gogo City: its road, storefront and shop-interior waypoints join the base graph at the gate.
+ const city=cityPlan(),offset=rooms.length;for(const r of city.nav.rooms){const id=rooms.length;rooms.push({id,x:r.x,y:0,z:r.z,tag:r.tag,city:true});keyed.set('c'+r.id,id);}
+ for(const [a,b]of city.nav.links)links.push([a+offset,b+offset]);
+ const cityNode=(x,z)=>{let best=offset,d=Infinity;for(let i=offset;i<rooms.length;i++){const q=rooms[i];if(q.tag!=='road')continue;const dd=Math.hypot(q.x-x,q.z-z);if(dd<d){d=dd;best=i;}}return best;};
+ link(node(0,158),cityNode(0,172));
+ // Bear patrols walk the city streets too.
+ const patrolSpots=[[-90,220],[90,220],[-90,400],[90,400],[-320,0],[320,0],[-320,-300],[320,-300],[0,-300],[-220,480],[220,480],[0,470]];
+ patrolSpots.forEach(([x,z],i)=>groups.push({id:'city'+i,room:cityNode(x,z),count:2+(i%3===0?1:0),stairs:false,city:true}));
  const barrels=[[118,100],[121,98],[96,84],[-118,-2],[-100,-20],[120,-96],[122,-102],[86,-128],[44,98],[-60,96]].map(([x,z])=>({x,z}));
  return{outdoor:true,rooms,links,groups,edges:[],facade:[],props:[],loot,barrels,buildings,roads:ROADS,cityRoads:CITY_ROADS,roadWidth:9,zones:ZONES,generators:GENERATORS,department:departmentFor(11),speakers:[[0,100],[-75,20],[75,20],[0,-60],[-107,60],[107,60]]};
 }
 export function outdoorNavigation(layout){
  const nodes=new Map(layout.rooms.map(r=>['r'+r.id,{...r,id:'r'+r.id}])),links=new Map([...nodes.keys()].map(k=>[k,new Set()]));
  for(const [a,b]of layout.links){links.get('r'+a).add('r'+b);links.get('r'+b).add('r'+a);}
- function nearest(p){let id='r0',best=Infinity;for(const n of nodes.values()){const d=(p.x-n.x)**2+(p.z-n.z)**2+(insideBuilding(p.x,p.z)&&n.tag!=='inside'?400:0);if(d<best){best=d;id=n.id;}}return id;}
- // Dijkstra by distance over the waypoint graph.
- function route(from,to){const a=typeof from==='string'?from:nearest(from),b=typeof to==='string'?to:nearest(to);if(!nodes.has(a)||!nodes.has(b))return[];const dist=new Map([[a,0]]),prev=new Map(),open=new Set([a]);
-  while(open.size){let at=null,best=Infinity;for(const k of open){const d=dist.get(k);if(d<best){best=d;at=k;}}open.delete(at);if(at===b)break;const p=nodes.get(at);for(const n of links.get(at)){const q=nodes.get(n),d=best+Math.hypot(p.x-q.x,p.z-q.z);if(d<(dist.get(n)??Infinity)){dist.set(n,d);prev.set(n,at);open.add(n);}}}
+ // Spatial buckets keep nearest() fast across the whole city.
+ const cell=40,grid=new Map();for(const n of nodes.values()){const k=Math.floor(n.x/cell)+','+Math.floor(n.z/cell);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n);}
+ const city=cityPlan(),cityInside=new Map();{const off=layout.rooms.findIndex(r=>r.city);if(off>=0)for(const b of city.buildings)if(b.nodes)cityInside.set(b,'r'+(b.nodes.inside+off));}
+ const inCityBuilding=(x,z)=>{for(const [b,id]of cityInside)if(Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2)return id;return null;};
+ function nearest(p){const inside=inCityBuilding(p.x,p.z);if(inside)return inside;const base=insideBuilding(p.x,p.z);let id=null,best=Infinity;
+  for(let ring=0;ring<12&&(id===null||ring<2);ring++){const cx=Math.floor(p.x/cell),cz=Math.floor(p.z/cell);for(let i=-ring;i<=ring;i++)for(let j=-ring;j<=ring;j++){if(Math.max(Math.abs(i),Math.abs(j))!==ring)continue;for(const n of grid.get((cx+i)+','+(cz+j))||[]){const d=(p.x-n.x)**2+(p.z-n.z)**2+(base&&n.tag!=='inside'?400:0)+(!base&&n.tag==='inside'?400:0);if(d<best){best=d;id=n.id;}}}}
+  return id??'r0';}
+ // Dijkstra by distance over the waypoint graph, with a binary heap.
+ function route(from,to){const a=typeof from==='string'?from:nearest(from),b=typeof to==='string'?to:nearest(to);if(!nodes.has(a)||!nodes.has(b))return[];const dist=new Map([[a,0]]),prev=new Map(),heap=[[0,a]];
+  const push=e=>{heap.push(e);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=i*2+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  while(heap.length){const [d0,at]=pop();if(d0>(dist.get(at)??Infinity))continue;if(at===b)break;const p=nodes.get(at);for(const n of links.get(at)){const q=nodes.get(n),d=d0+Math.hypot(p.x-q.x,p.z-q.z);if(d<(dist.get(n)??Infinity)){dist.set(n,d);prev.set(n,at);push([d,n]);}}}
   if(!dist.has(b))return[];const out=[];for(let n=b;n!==undefined;n=prev.get(n))out.unshift(nodes.get(n));return out;}
  return{nodes,links,nearest,route};
 }

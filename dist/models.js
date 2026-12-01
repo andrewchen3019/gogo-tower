@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const sphereGeo=new THREE.SphereGeometry(1,28,20),boxGeo=new THREE.BoxGeometry(1,1,1),materials={};
+const sphereGeo=new THREE.SphereGeometry(1,28,20),boxGeo=new THREE.BoxGeometry(1,1,1),materials={};sphereGeo.userData.shared=boxGeo.userData.shared=true;
 function grainTexture(color){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,256,256);let seed=19;const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};for(let i=0;i<18000;i++){ctx.strokeStyle=rand()>.48?'rgba(255,239,210,.22)':'rgba(22,12,5,.22)';let x=rand()*256,y=rand()*256;ctx.lineWidth=.6+rand();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*3-1.5,y+rand()*5+1);ctx.stroke();}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
 export function mat(color,roughness=.8,metalness=0){const key=[color,roughness,metalness].join();return materials[key]??=new THREE.MeshStandardMaterial({color,roughness,metalness});}
 export function plush(color){const key='p'+color;return materials[key]??=new THREE.MeshStandardMaterial({name:'plush',map:grainTexture('#'+color.toString(16).padStart(6,'0')),roughness:1,bumpMap:grainTexture('#777777'),bumpScale:.025});}
