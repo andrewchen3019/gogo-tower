@@ -25,11 +25,11 @@ The repository includes `vercel.json`: no install or build step, and `dist/` is 
 - 1–5, mouse wheel or Q: switch weapons
 - R: reload from limited reserve ammunition
 - E: open/close nearby doors, steal the treasure, or get into / out of a car in Gogo City
-- Driving: W/S gas and brake (reverse when stopped), A/D steer, Space handbrake, H (hold) horn
+- Driving: W/S gas and brake (reverse when stopped), A/D steer, Space handbrake, H (hold) horn. Steering is speed-sensitive: a quick tap is a small correction, and holding the key turns harder at low speed than on the open road
 - Space: jump (release and press again after landing)
 - C (hold): duck. Ducking Lion is 0.85 m tall: he fits through low wall breaches and under desks, tables and workbenches, where tabletops block incoming fire. Bears notice a ducking Lion from closer. He stands up again only where there is headroom.
 - Tab: open/close backpack (pauses solo play)
-- H: drink a stored potion (+45 health); G: throw a stored grenade
+- Healing is automatic: a stored potion (+45 health) is drunk as soon as your health is 55 or less, so none is wasted. H still drinks one by hand. G: throw a stored grenade
 - M: enlarge the bear map; Escape: pause
 
 If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack starts with 16 shared slots. One potion, one grenade, or a stack of up to 24 reserve rounds consumes a slot; coins and loaded rounds do not. Health, loaded ammunition, reserves, coins, and upgrades carry between floors without refilling. Potions are not spent at full health.

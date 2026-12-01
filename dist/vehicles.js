@@ -38,9 +38,10 @@ export class Car{
  outline(x=this.x,z=this.z,h=this.heading){const s=this.spec,c=Math.cos(h),n=Math.sin(h),pts=[];for(const [a,b]of [[-s.W/2,s.L/2],[s.W/2,s.L/2],[-s.W/2,-s.L/2],[s.W/2,-s.L/2],[0,s.L/2+.1],[0,-s.L/2-.1],[-s.W/2-.05,0],[s.W/2+.05,0]])pts.push({x:x+a*c+b*n,z:z-a*n+b*c});return pts;}
  contains(px,pz,pad=0){const s=this.spec,dx=px-this.x,dz=pz-this.z,c=Math.cos(this.heading),n=Math.sin(this.heading),lx=dx*c-dz*n,lz=dx*n+dz*c;return Math.abs(lx)<s.W/2+pad&&Math.abs(lz)<s.L/2+pad;}
  // One physics step. input: {throttle, brake, steer (-1..1), handbrake}. Returns impact speed on a crash.
- drive(dt,input,blocked){if(this.wrecked){this.speed*=Math.exp(-dt*3);return 0;}const s=this.spec;this.steer+=((input.steer||0)*.55-this.steer)*Math.min(1,dt*6);
+ drive(dt,input,blocked){if(this.wrecked){this.speed*=Math.exp(-dt*3);return 0;}const s=this.spec;// Speed-sensitive steering: full lock when parking, a gentle angle at speed; the wheel turns in gradually and recentres quicker, so a quick tap is a small correction.
+  const lock=.6/(1+Math.abs(this.speed)/10),want=(input.steer||0)*lock,rate=Math.abs(want)>Math.abs(this.steer)&&Math.sign(want||1)===Math.sign(this.steer||want||1)?3:5;this.steer+=(want-this.steer)*Math.min(1,dt*rate);
   let a=0;if(input.throttle)a+=this.speed>-.5?s.acc:s.acc*2.2;if(input.brake)a-=this.speed>.5?s.acc*2:s.acc*.55;a-=this.speed*.18+Math.sign(this.speed)*.6;if(input.handbrake)a-=Math.sign(this.speed)*14;if(!input.throttle&&!input.brake&&Math.abs(this.speed)<.6)this.speed=0;
-  this.speed=Math.max(-9,Math.min(s.max,this.speed+a*dt));const grip=input.handbrake?1.6:1;this.heading+=this.speed*Math.tan(this.steer)/(s.L*.62)*grip*dt;
+  this.speed=Math.max(-9,Math.min(s.max,this.speed+a*dt));const grip=input.handbrake?1.6:1;this.heading+=Math.max(-1.6,Math.min(1.6,this.speed*Math.tan(this.steer)/(s.L*.7)*grip))*dt;
   const nx=this.x+Math.sin(this.heading)*this.speed*dt,nz=this.z+Math.cos(this.heading)*this.speed*dt;
   if(blocked(this,nx,nz,this.heading)){const impact=Math.abs(this.speed);this.speed*=-.28;if(impact>6)this.damage((impact-6)*7);return impact;}
   this.x=nx;this.z=nz;return 0;}

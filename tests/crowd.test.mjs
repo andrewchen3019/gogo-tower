@@ -20,3 +20,8 @@ test('pedestrians notice you, react to sprinting and crowding, and fear a wanted
  const m=life.spawn(null,{x:w.x+30,z:w.z+30,still:true});m.state='idle';life.update(.05,ctx({x:m.x+3,z:m.z},{wanted:3}));assert.equal(m.state,'cower');
  const o=life.spawn(null,{x:w.x+60,z:w.z,still:true});o.state='idle';const bear=life.bump(o.x-.3,o.z,4,0,4,'bear');assert.equal(bear.knocked,o,'a charging bear bowls people over');
 });
+test('steering is gentle on a tap, speed-sensitive, and still turns corners when held',async()=>{
+ const {Car}=await import('../dist/vehicles.js');const turn=(v,tap,secs=3)=>{const c=new Car(new THREE.Scene(),{type:'sedan'});c.speed=v;for(let t=0;t<secs;t+=1/60){c.drive(1/60,{throttle:true,steer:t<tap?1:0},()=>false);c.speed=v;}return c.heading*180/Math.PI;};
+ assert.ok(turn(25,.1)<8,'a quick tap at speed is a small correction');assert.ok(turn(12,.1)<6);
+ assert.ok(turn(25,.1)<turn(25,.25),'longer press, more turn');assert.ok(turn(8,3,3)>90,'holding the key still rounds a corner');
+});
