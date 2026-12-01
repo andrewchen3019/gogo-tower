@@ -1,21 +1,27 @@
-// Spatial Web Audio: HRTF positioning, wall occlusion (muffling), synthesized bear voices,
+// Spatial Web Audio: HRTF positioning, wall occlusion (muffling), distance air absorption and
+// a shared outdoor reverb; synthesized speech for every character (see voice.js),
 // walkie-talkie radio processing, door foley, fire crackle and surface-dependent footsteps.
+import {synthesize,estimateDuration,VOICES} from './voice.js';
 const CLIPS={contact:'Contact! Lion spotted! Move up!',search:'Check those rooms. Stay together.',flank:'Cover me! Moving to flank!',hit:'Oof! I am hit!',down:'Aah! Bear down!',answer:'Copy that. Searching the next room.'};
-const FORMANTS={a:[730,1090,2440],e:[530,1840,2480],i:[300,2200,2950],o:[570,840,2410],u:[320,870,2240],y:[300,2200,2950]};
 // Occlusion: each wall between source and listener lowers the cutoff and the level.
 export function occlusionFilter(walls){return walls<=0?{cutoff:17000,gain:1}:walls===1?{cutoff:950,gain:.52}:walls===2?{cutoff:560,gain:.32}:{cutoff:360,gain:.2};}
 export function syllables(text){const out=[];for(const raw of text.split(/\s+/)){const word=raw.toLowerCase();if(!word)continue;const groups=word.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$)?/g)||[word];groups.forEach((g,i)=>out.push({text:g,vowel:(g.match(/[aeiouy]/)||['a'])[0],hiss:/^[szfh]|sh|ch|th/.test(g),stop:/^[tkpbdgc]/.test(g),end:i===groups.length-1,pause:/[,.;:!?]$/.test(raw)&&i===groups.length-1?(/[.!?]$/.test(raw)?.22:.13):0,stress:raw.endsWith('!')}));}return out;}
 export class FieldAudio{
- constructor(audio,caption){this.audio=audio;this.caption=caption;this.buffers={};this.active=new Set();this.emitters=new Set();this.loaded=false;this.wind=null;this.fire=null;this.occlude=()=>0;this.clock=0;this.speakers=new Map();this.listener={x:0,y:1.65,z:0,yaw:0};this.voices=0;}
+ constructor(audio,caption){this.audio=audio;this.caption=caption;this.buffers={};this.active=new Set();this.emitters=new Set();this.loaded=false;this.wind=null;this.fire=null;this.occlude=()=>0;this.clock=0;this.speakers=new Map();this.listener={x:0,y:1.65,z:0,yaw:0};this.voices=0;this.jobs=new Map();this.jobId=0;this.worker=null;try{this.worker=new Worker(new URL('./voice-worker.js',import.meta.url),{type:'module'});this.worker.onmessage=e=>{const j=this.jobs.get(e.data.id);this.jobs.delete(e.data.id);j?.(e.data);};this.worker.onerror=()=>{this.worker=null;};}catch{this.worker=null;}}
+ // Speech audio for a line: rendered in a worker when available, else on the main thread.
+ speech(text,voice,seed){return new Promise(resolve=>{if(this.worker){const id=++this.jobId;this.jobs.set(id,resolve);this.worker.postMessage({id,text,voice,seed});}else resolve(synthesize(text,voice,seed));});}
+ voiceFor(sp){if(sp.voice)return sp.voice;if(sp.boss)return VOICES.gogo;return{...VOICES.bear,f0:VOICES.bear.f0*(sp.pitch||1),rate:.94+((sp.pitch||1)-.86)*.4};}
+ // One shared convolution reverb: early reflections off the street and a soft decay.
+ reverbBus(){const c=this.audio.ctx;if(this.reverb)return this.reverb;const len=Math.round(c.sampleRate*1.5),ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const t=i/c.sampleRate;lp+=((Math.random()*2-1)-lp)*(.5-.3*Math.min(1,t));d[i]=lp*Math.exp(-t*3.6)*(t<.004?0:1);}for(const [at,g]of [[.017,.5],[.031,.35],[.047,.3],[.073,.2]]){const i=Math.round((at+ch*.003)*c.sampleRate);d[i]+=g;}}const conv=c.createConvolver();conv.buffer=ir;const out=c.createGain();out.gain.value=.55;conv.connect(out);out.connect(c.destination);this.reverb=conv;return conv;}
  async load(){if(this.loaded||!this.audio.ctx)return;this.loaded=true;await Promise.all(Object.keys(CLIPS).map(async k=>{try{const r=await fetch('assets/audio/'+k+'.wav');if(!r.ok)throw new Error('Voice missing');this.buffers[k]=await this.audio.ctx.decodeAudioData(await r.arrayBuffer());}catch{this.buffers[k]=null;}}));}
  get ready(){return this.audio.enabled&&this.audio.ctx;}
  setOcclusion(fn){this.occlude=fn;}
  setListener(p,yaw){const c=this.audio.ctx;this.listener={x:p.x,y:p.y,z:p.z,yaw};if(!c)return;const l=c.listener,fx=-Math.sin(yaw),fz=-Math.cos(yaw),t=c.currentTime;if(l.positionX){l.positionX.setTargetAtTime(p.x,t,.02);l.positionY.setTargetAtTime(p.y,t,.02);l.positionZ.setTargetAtTime(p.z,t,.02);l.forwardX.setTargetAtTime(fx,t,.02);l.forwardY.setTargetAtTime(0,t,.02);l.forwardZ.setTargetAtTime(fz,t,.02);l.upX.value=0;l.upY.value=1;l.upZ.value=0;}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(fx,0,fz,0,1,0);}}
  distance(p){const l=this.listener;return Math.hypot(p.x-l.x,(p.y??l.y)-l.y,p.z-l.z);}
  // Builds input -> occlusion lowpass -> gain -> HRTF panner -> destination.
- spatial(source,{ref=2.2,rolloff=1.05,max=80,occlude=true,volume=1}={}){
-  const c=this.audio.ctx,input=c.createGain(),filter=c.createBiquadFilter(),gain=c.createGain(),panner=c.createPanner();filter.type='lowpass';panner.panningModel='HRTF';panner.distanceModel='inverse';panner.refDistance=ref;panner.rolloffFactor=rolloff;panner.maxDistance=max;
-  const pos=typeof source==='function'?source:()=>source;const e={input,filter,gain,panner,pos,volume,walls:0,occlude,place(){const p=pos();if(!p)return;const t=c.currentTime;if(panner.positionX){panner.positionX.setTargetAtTime(p.x,t,.03);panner.positionY.setTargetAtTime(p.y??1.5,t,.03);panner.positionZ.setTargetAtTime(p.z,t,.03);}else panner.setPosition(p.x,p.y??1.5,p.z);},refresh:(instant=false)=>{const p=pos();if(!p)return;e.walls=occlude?this.occlude(p):0;const o=occlusionFilter(e.walls),t=c.currentTime;if(instant){filter.frequency.value=o.cutoff;gain.gain.value=o.gain*volume;}else{filter.frequency.setTargetAtTime(o.cutoff,t,.08);gain.gain.setTargetAtTime(o.gain*volume,t,.08);}},dispose:()=>{this.emitters.delete(e);for(const n of [input,filter,gain,panner])try{n.disconnect();}catch{}}};
+ spatial(source,{ref=2.2,rolloff=1.05,max=80,occlude=true,volume=1,reverb=.16}={}){
+  const c=this.audio.ctx,input=c.createGain(),filter=c.createBiquadFilter(),gain=c.createGain(),panner=c.createPanner(),send=reverb>0?c.createGain():null;if(send){filter.connect(send);send.connect(this.reverbBus());}filter.type='lowpass';panner.panningModel='HRTF';panner.distanceModel='inverse';panner.refDistance=ref;panner.rolloffFactor=rolloff;panner.maxDistance=max;
+  const pos=typeof source==='function'?source:()=>source;const e={input,filter,gain,panner,pos,volume,walls:0,occlude,place(){const p=pos();if(!p)return;const t=c.currentTime;if(panner.positionX){panner.positionX.setTargetAtTime(p.x,t,.03);panner.positionY.setTargetAtTime(p.y??1.5,t,.03);panner.positionZ.setTargetAtTime(p.z,t,.03);}else panner.setPosition(p.x,p.y??1.5,p.z);},refresh:(instant=false)=>{const p=pos();if(!p)return;e.walls=occlude?this.occlude(p):0;const o=occlusionFilter(e.walls),t=c.currentTime,air=Math.max(2400,17000-this.distance(p)*140),cut=Math.min(o.cutoff,air),wet=reverb*(1+Math.min(2,this.distance(p)/25))*(e.walls?1.5:1);if(instant){filter.frequency.value=cut;gain.gain.value=o.gain*volume;if(send)send.gain.value=wet;}else{filter.frequency.setTargetAtTime(cut,t,.08);gain.gain.setTargetAtTime(o.gain*volume,t,.08);send?.gain.setTargetAtTime(wet,t,.1);}},dispose:()=>{this.emitters.delete(e);for(const n of [input,filter,gain,panner,send])try{n?.disconnect();}catch{}}};
   input.connect(filter);filter.connect(gain);gain.connect(panner);panner.connect(c.destination);const p=pos();if(panner.positionX&&p){panner.positionX.value=p.x;panner.positionY.value=p.y??1.5;panner.positionZ.value=p.z;}e.refresh(true);this.emitters.add(e);return e;
  }
  update(dt){if(!this.audio.ctx)return;this.clock-=dt;const refresh=this.clock<=0;if(refresh)this.clock=.15;for(const e of this.emitters){e.place();if(refresh)e.refresh();}}
@@ -45,7 +51,7 @@ export class FieldAudio{
  // opts: {speaker:{id,name,pos(),pitch,boss}, radio:false, clip:null, at:0}
  say(text,opts){const a=this.audio,c=a.ctx,sp=opts.speaker;if(!c)return 0;const pos=opts.radio?opts.radioPos:sp.pos;const p=pos();if(!p)return 0;const d=this.distance(p);const range=opts.radio?20:34;if(d>range)return 0;
   const walls=this.occlude(p),loud=occlusionFilter(walls).gain/(1+d*.12),audible=loud>.05;
-  const syl=syllables(text),rate=(opts.rate||1)*(sp.boss?.82:1),dur=syl.reduce((n,s)=>n+(s.stop?.12:.135)/rate+s.pause,0)+.15+(opts.radio?.35:0);
+  const voice=this.voiceFor(sp),clipBuf=opts.clip&&this.buffers[opts.clip],dur=(clipBuf?clipBuf.duration:estimateDuration(text,voice))+(opts.radio?.35:0);
   if(audible)this.caption((opts.radio?'📻 ':'')+(sp.name||'BEAR')+(walls?' (muffled)':'')+': “'+text+'”',dur+1.2);
   if(!a.enabled)return dur;if(this.voices>=4)return dur;
   const clip=opts.clip&&this.buffers[opts.clip];const e=this.spatial(pos,{ref:opts.radio?1.4:2.3,rolloff:1.1,volume:opts.radio?.8:1});let out=e.input;const t0=c.currentTime+(opts.at||0)+.02;const nodes=[];
@@ -55,16 +61,11 @@ export class FieldAudio{
   this.voices++;
   if(clip){const s=c.createBufferSource();s.buffer=clip;s.playbackRate.value=sp.boss?.8:sp.pitch?(.9+(sp.pitch-1)*.5):1;const g=c.createGain();g.gain.value=1.1;s.connect(g);g.connect(out);s.start(t0+(opts.radio?.15:0));nodes.push(s,g);this.active.add(s);}
   else{
-   const f0=(sp.boss?78:118)*(sp.pitch||1),src=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),env=c.createGain(),mix=c.createGain();src.type='sawtooth';vib.frequency.value=5.2;vg.gain.value=f0*.025;vib.connect(vg);vg.connect(src.frequency);env.gain.value=0;mix.gain.value=1.4;
-   const bands=[0,1,2].map(k=>{const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=k?9:6;const g=c.createGain();g.gain.value=[1,.55,.22][k];src.connect(f);f.connect(g);g.connect(env);return f;});env.connect(mix);mix.connect(out);
-   let t=t0+(opts.radio?.15:0);const n=syl.length,shift=sp.boss?.78:.86,question=/\?\s*$/.test(text),exclaim=/!/.test(text);
-   syl.forEach((s,i)=>{const len=(s.stop?.12:.135)/rate*(s.end?1.15:1),fm=FORMANTS[s.vowel]||FORMANTS.a,prog=i/Math.max(1,n-1),contour=exclaim?1.18-.2*prog:question&&prog>.7?1+.35*(prog-.7)/.3:1.08-.16*prog,pitch=f0*contour*(s.stress?1.12:1)*(1+(Math.sin(i*2.3)*.04));
-    src.frequency.setTargetAtTime(pitch,t,.025);bands.forEach((f,k)=>f.frequency.setTargetAtTime(fm[k]*shift,t,.02));
-    if(s.hiss)this.noise(.06/rate,4200,.07,'highpass',0,out,t-c.currentTime);if(s.stop)this.noise(.025,1800,.09,'bandpass',0,out,t-c.currentTime);
-    const peak=(exclaim?.5:.36)*(s.stress?1.2:1);env.gain.setTargetAtTime(peak,t+(s.stop?.02:0),.012);env.gain.setTargetAtTime(s.end?.0001:peak*.55,t+len*.7,.02);t+=len+s.pause+(s.end?.03:0);});
-   env.gain.setTargetAtTime(0,t,.03);src.start(t0);vib.start(t0);src.stop(t+.3);vib.stop(t+.3);nodes.push(src,vib,vg,env,mix,...bands);this.active.add(src);
+   // Rendered speech: the buffer arrives from the worker within a few milliseconds.
+   const seed=[...String(sp.id||sp.name||'x')].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7)%997+1,g=c.createGain();g.gain.value=1.25;g.connect(out);nodes.push(g);
+   this.speech(text,voice,seed).then(r=>{if(e.disposed)return;const b=c.createBuffer(1,r.samples.length,r.rate);b.copyToChannel(r.samples,0);const s=c.createBufferSource();s.buffer=b;s.connect(g);s.start(Math.max(c.currentTime,t0+(opts.radio?.15:0)));nodes.push(s);this.active.add(s);});
   }
-  setTimeout(()=>{this.voices=Math.max(0,this.voices-1);for(const n of nodes){this.active.delete(n);try{n.disconnect();}catch{}}e.dispose();},(dur+(opts.at||0)+.6)*1000);
+  setTimeout(()=>{this.voices=Math.max(0,this.voices-1);for(const n of nodes){this.active.delete(n);try{n.disconnect();}catch{}}e.disposed=true;e.dispose();},(dur+(opts.at||0)+.9)*1000);
   return dur;
  }
  // Legacy entry point for the recorded lines.

@@ -30,7 +30,7 @@ export class Batch{
  mesh(key,geo,x,y,z,sx,sy,sz,col=[1,1,1]){const P=geo.getAttribute('position').array,N=geo.getAttribute('normal').array,n=P.length/3,B=this.b(key);B.grow(n);for(let i=0;i<n;i++){const nx=N[i*3]/sx,ny=N[i*3+1]/sy,nz=N[i*3+2]/sz,l=Math.hypot(nx,ny,nz)||1;B.push(P[i*3]*sx+x,P[i*3+1]*sy+y,P[i*3+2]*sz+z,nx/l,ny/l,nz/l,(P[i*3]*sx+x)/2,(P[i*3+1]*sy+y)/2,col[0],col[1],col[2]);}}
  build(group,materials,{cast=true}={}){for(const [key,B]of this.buckets){if(!B.n)continue;const m=new THREE.Mesh(B.geometry(),materials[key]);m.castShadow=cast&&!materials[key].transparent;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);}this.buckets.clear();}
 }
-const GEO={cyl:new THREE.CylinderGeometry(1,1,1,8).toNonIndexed(),cyl12:new THREE.CylinderGeometry(1,1,1,14).toNonIndexed(),ico:new THREE.IcosahedronGeometry(1,0).toNonIndexed(),cone:new THREE.ConeGeometry(1,1,10).toNonIndexed(),sphere:new THREE.SphereGeometry(1,10,6).toNonIndexed()};
+const GEO={cyl:new THREE.CylinderGeometry(1,1,1,8).toNonIndexed(),cyl12:new THREE.CylinderGeometry(1,1,1,14).toNonIndexed(),ico:new THREE.IcosahedronGeometry(1,0),cone:new THREE.ConeGeometry(1,1,10).toNonIndexed(),sphere:new THREE.SphereGeometry(1,10,6).toNonIndexed()};
 const hex=c=>[((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255];
 
 // ---------- Procedural textures ----------

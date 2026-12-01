@@ -71,7 +71,7 @@ export class Vehicles{
    for(let i=this.traffic.length-1;i>=0;i--){const c=this.traffic[i];if(c!==driving&&Math.hypot(c.x-p.x,c.z-p.z)>260){c.dispose();this.cars.splice(this.cars.indexOf(c),1);this.traffic.splice(i,1);}}this.spawnTraffic(p);}
   const crashes=[];
   for(const c of this.cars){if(c===driving||!c.group.visible&&!c.ai)continue;
-   if(c.ai&&c.driver&&!c.wrecked){const obstacles=[...others,...this.cars.filter(o=>o!==c&&Math.abs(o.x-c.x)<14&&Math.abs(o.z-c.z)<14)];const input=this.steerTraffic(c,dt,obstacles);const hit=c.drive(dt,input,blocked);if(hit>6)crashes.push({car:c,impact:hit});}
+   if(c.ai&&c.driver&&!c.wrecked){const obstacles=[...others,...this.cars.filter(o=>o!==c&&Math.abs(o.x-c.x)<14&&Math.abs(o.z-c.z)<14)];const input=this.steerTraffic(c,dt,obstacles);c.blockedFor=input.blocked&&c.speed<1.5?(c.blockedFor||0)+dt:0;const hit=c.drive(dt,input,blocked);if(hit>6)crashes.push({car:c,impact:hit});}
    else if(Math.abs(c.speed)>.05){const hit=c.drive(dt,{},blocked);if(hit>6)crashes.push({car:c,impact:hit});}
    if(c.group.visible)c.sync(dt);}
   return crashes;}
