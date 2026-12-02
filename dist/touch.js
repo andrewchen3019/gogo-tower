@@ -31,10 +31,18 @@ export function setupTouch(api){if(!isTouchDevice())return null;document.body.cl
  root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
  // Model viewer: drag to turn the model.
  let gx=null;window.addEventListener('touchstart',e=>{if(api.state==='gallery')gx=e.touches[0].clientX;},{passive:true});window.addEventListener('touchmove',e=>{if(api.state==='gallery'&&gx!==null){api.gallery(e.touches[0].clientX-gx);gx=e.touches[0].clientX;}},{passive:true});
+ // Keep the radar clear of every on-screen button: it lives top-left and shrinks if a short
+ // screen would make it reach the controls (also when enlarged).
+ const fitMap=()=>{const map=document.getElementById('map-wrap');if(!map)return;const css=document.documentElement.style,vis=buttons.filter(b=>b.offsetParent);
+  const top=8,label=16,aspect=270/224,room=Math.min(...vis.map(b=>b.getBoundingClientRect().top),innerHeight)-top-label-12,left=Math.min(...vis.map(b=>b.getBoundingClientRect().left),innerWidth)-24;
+  const small=Math.max(56,Math.min(84,room/aspect)),big=Math.max(120,Math.min(innerHeight-top-label-16,innerHeight*.95)/aspect);css.setProperty('--map-w',small+'px');css.setProperty('--map-xw',Math.min(big,left-8,innerWidth*.5)+'px');
+  const r=map.getBoundingClientRect();return vis.some(b=>{const q=b.getBoundingClientRect();return!(q.left>=r.right||q.right<=r.left||q.top>=r.bottom||q.bottom<=r.top);});};
+ let fitClock=0;addEventListener('resize',()=>fitClock=0);addEventListener('orientationchange',()=>fitClock=0);
  let lastState='',lastDriving=null;
  // Called every frame: show the controls only in play, swap foot/car sets, light up USE when something is in reach.
  return{update(){const st=api.state,playing=st==='playing';if(st!==lastState){root.classList.toggle('active',playing);hint.classList.toggle('active',playing);if(!playing)releaseAll();lastState=st;}if(!playing)return;
    if(api.driving!==lastDriving){lastDriving=api.driving;foot.classList.toggle('hidden',lastDriving);car.classList.toggle('hidden',!lastDriving);releaseAll();}
+   if((fitClock-=1)<=0){fitClock=30;fitMap();}
    for(const b of buttons){const a=b.dataset.act;if(a==='use')b.classList.toggle('ready',/\[ E \]|STEAL|CARJACK|GET OUT|ELEVATOR|REVIVE/.test(api.prompt));if(a==='scope'){b.classList.toggle('hidden',!api.scopeable);b.classList.toggle('on',api.scoped);}if(a==='crouch')b.classList.toggle('on',api.crouched);}},
-  release:releaseAll};
+  release:releaseAll,fitMap};
 }

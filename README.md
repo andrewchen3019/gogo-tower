@@ -42,7 +42,7 @@ The game plays on touch screens in landscape (a full-screen prompt asks you to t
 - **Look:** drag anywhere on the right side. Holding FIRE also lets you drag to aim while shooting.
 - **Buttons:** FIRE, JUMP, DUCK, RELOAD, USE (doors, cars, elevator; it lights up when something is in reach), SWAP weapon, SCOPE (sniper only), GRENADE and SHIELD.
 - **Driving:** the stick steers and drives, with BRAKE (handbrake), HORN and EXIT buttons.
-- **Menus:** tap the radar to enlarge it. PACK and PAUSE are in the top corner, menus scroll on short screens, and the pause screen lists the touch controls.
+- **Menus:** the radar sits in the top-left corner, away from the buttons; it shrinks automatically on short screens so it never covers a control, and a tap enlarges it over the left half of the screen. PACK and PAUSE are in the top corner, menus scroll on short screens, and the pause screen lists the touch controls.
 - **Performance:** phones start on the Low graphics preset (changeable in the pause menu). They also render at a lower resolution, draw fewer city blocks into the fog, and keep fewer pedestrians.
 
 ## Gogo City
