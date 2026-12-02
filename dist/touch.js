@@ -1,0 +1,40 @@
+// Touch controls for phones and tablets: a floating move stick under the left thumb, drag
+// anywhere on the right to look, and on-screen action buttons. While driving, the stick is the
+// wheel and pedals, with handbrake, horn and exit buttons. Everything feeds the same inputs the
+// keyboard uses (the keys set and the game's action functions), so game logic is unchanged.
+export const isTouchDevice=()=>typeof window!=='undefined'&&(matchMedia?.('(pointer: coarse)').matches||'ontouchstart' in window)&&navigator.maxTouchPoints>0;
+const ON_FOOT=[['fire','FIRE','big'],['jump','JUMP'],['crouch','DUCK'],['reload','RELOAD'],['use','USE'],['weapon','SWAP'],['scope','SCOPE'],['grenade','GRENADE'],['shield','SHIELD']];
+const IN_CAR=[['handbrake','BRAKE','big'],['horn','HORN'],['use','EXIT']];
+// Maps a stick deflection (x right, y down, -1..1) to movement keys; the outer ring sprints.
+export function stickKeys(x,y,driving=false){const out=new Set(),dead=driving?.22:.28,m=Math.hypot(x,y);if(m<dead)return out;
+ if(y<-dead)out.add('KeyW');if(y>dead)out.add('KeyS');if(x<-dead*(driving?1:1.3))out.add('KeyA');if(x>dead*(driving?1:1.3))out.add('KeyD');if(!driving&&m>.92&&y<-.5)out.add('ShiftLeft');return out;}
+export function setupTouch(api){if(!isTouchDevice())return null;document.body.classList.add('touch');
+ const root=document.createElement('div');root.id='touch';root.innerHTML=`<div class="t-look"></div><div class="t-stick hidden"><i></i></div><div class="t-buttons"></div><div class="t-car"></div>`;document.body.appendChild(root);const hint=document.createElement('div');hint.id='rotate-hint';hint.innerHTML='<b>↻</b>Turn your phone sideways to play';document.body.appendChild(hint);
+ const look=root.querySelector('.t-look'),stick=root.querySelector('.t-stick'),knob=stick.querySelector('i'),foot=root.querySelector('.t-buttons'),car=root.querySelector('.t-car');
+ const make=(host,list)=>list.map(([id,label,size])=>{const b=document.createElement('button');b.className='t-btn '+(size||'');b.dataset.act=id;b.textContent=label;host.appendChild(b);return b;});
+ const buttons=[...make(foot,ON_FOOT),...make(car,IN_CAR)],held=new Map(),stickKeysOn=new Set();let move=null,lookTouches=new Map();
+ const setStick=(x,y)=>{const keys=stickKeys(x,y,api.driving);for(const k of stickKeysOn)if(!keys.has(k))api.keys.delete(k);for(const k of keys)api.keys.add(k);stickKeysOn.clear();for(const k of keys)stickKeysOn.add(k);};
+ const releaseAll=()=>{setStick(0,0);for(const [,b]of held)press(b,false);held.clear();lookTouches.clear();move=null;stick.classList.add('hidden');api.fire(false);};
+ function press(b,on){const a=b.dataset.act;b.classList.toggle('down',on);
+  if(a==='fire')api.fire(on);else if(a==='handbrake'){if(on)api.keys.add('Space');else api.keys.delete('Space');}else if(a==='horn')api.horn(on);
+  else if(on){({jump:api.jump,crouch:api.crouch,reload:api.reload,use:api.interact,weapon:api.cycleWeapon,scope:api.scope,grenade:api.grenade,shield:api.shield})[a]?.();navigator.vibrate?.(8);}}
+ const R=40; // stick radius in px
+ root.addEventListener('touchstart',e=>{if(api.state!=='playing')return;e.preventDefault();for(const t of e.changedTouches){const b=t.target.closest?.('.t-btn');
+   if(b){held.set(t.identifier,b);press(b,true);if(b.dataset.act==='fire')lookTouches.set(t.identifier,{x:t.clientX,y:t.clientY});continue;}
+   if(t.clientX<innerWidth*.42&&!move){move={id:t.identifier,x:t.clientX,y:t.clientY};stick.style.left=t.clientX+'px';stick.style.top=t.clientY+'px';stick.classList.remove('hidden');knob.style.transform='';continue;}
+   lookTouches.set(t.identifier,{x:t.clientX,y:t.clientY});}},{passive:false});
+ root.addEventListener('touchmove',e=>{if(api.state!=='playing')return;e.preventDefault();for(const t of e.changedTouches){
+   if(move&&t.identifier===move.id){let dx=t.clientX-move.x,dy=t.clientY-move.y;const l=Math.hypot(dx,dy);if(l>R*1.6){move.x+=dx*(1-R*1.6/l);move.y+=dy*(1-R*1.6/l);stick.style.left=move.x+'px';stick.style.top=move.y+'px';dx=t.clientX-move.x;dy=t.clientY-move.y;}
+    const l2=Math.hypot(dx,dy)||1,c=Math.min(1,R/l2);knob.style.transform=`translate(${dx*c}px,${dy*c}px)`;setStick(dx/l2*Math.min(1,l2/R),dy/l2*Math.min(1,l2/R));continue;}
+   const L=lookTouches.get(t.identifier);if(L){api.look(t.clientX-L.x,t.clientY-L.y);L.x=t.clientX;L.y=t.clientY;}}},{passive:false});
+ const end=e=>{for(const t of e.changedTouches){if(move&&t.identifier===move.id){move=null;stick.classList.add('hidden');setStick(0,0);}lookTouches.delete(t.identifier);const b=held.get(t.identifier);if(b){held.delete(t.identifier);press(b,false);}}};
+ root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
+ // Model viewer: drag to turn the model.
+ let gx=null;window.addEventListener('touchstart',e=>{if(api.state==='gallery')gx=e.touches[0].clientX;},{passive:true});window.addEventListener('touchmove',e=>{if(api.state==='gallery'&&gx!==null){api.gallery(e.touches[0].clientX-gx);gx=e.touches[0].clientX;}},{passive:true});
+ let lastState='',lastDriving=null;
+ // Called every frame: show the controls only in play, swap foot/car sets, light up USE when something is in reach.
+ return{update(){const st=api.state,playing=st==='playing';if(st!==lastState){root.classList.toggle('active',playing);hint.classList.toggle('active',playing);if(!playing)releaseAll();lastState=st;}if(!playing)return;
+   if(api.driving!==lastDriving){lastDriving=api.driving;foot.classList.toggle('hidden',lastDriving);car.classList.toggle('hidden',!lastDriving);releaseAll();}
+   for(const b of buttons){const a=b.dataset.act;if(a==='use')b.classList.toggle('ready',/\[ E \]|STEAL|CARJACK|GET OUT|ELEVATOR|REVIVE/.test(api.prompt));if(a==='scope'){b.classList.toggle('hidden',!api.scopeable);b.classList.toggle('on',api.scoped);}if(a==='crouch')b.classList.toggle('on',api.crouched);}},
+  release:releaseAll};
+}

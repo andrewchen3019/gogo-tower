@@ -117,7 +117,7 @@ export function buildCity(world,plan){
  root.updateMatrixWorld(true);
  const city={root,blocks,plan,interiors:new Map(),clock:0,
   // Show blocks within view distance; furnish ground floors near the player.
-  update(dt,p,hooks){this.clock-=dt;if(this.clock>0)return;this.clock=.35;for(const b of blocks){const d=Math.hypot(b.x-p.x,b.z-p.z)-b.r;b.group.visible=d<430;}
+  update(dt,p,hooks){this.clock-=dt;if(this.clock>0)return;this.clock=.35;for(const b of blocks){const d=Math.hypot(b.x-p.x,b.z-p.z)-b.r;b.group.visible=d<(this.viewDistance||430);}
    for(const b of plan.buildings){const d=Math.max(Math.abs(p.x-b.x)-b.w/2,Math.abs(p.z-b.z)-b.d/2,0),built=this.interiors.get(b.id);if(d<26&&!built)this.interiors.set(b.id,furnish(world,b,hooks));else if(built&&d>60){unfurnish(world,built,hooks);this.interiors.delete(b.id);}}},
   dispose(){for(const v of this.interiors.values())unfurnish(world,v,null);this.interiors.clear();scene.remove(root);root.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});for(const m of signs.atlases){m.map.dispose();m.dispose();}for(let i=0;i<signs.atlases.length;i++)delete cache['signs'+i];}};
  return city;

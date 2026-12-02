@@ -34,6 +34,17 @@ The repository includes `vercel.json`: no install or build step, and `dist/` is 
 
 If pointer lock is blocked, drag to aim. Walk over supplies to store them, including potions at full health. The backpack starts with 16 shared slots. One potion, one grenade, or a stack of up to 24 reserve rounds consumes a slot; coins and loaded rounds do not. Health, loaded ammunition, reserves, coins, and upgrades carry between floors without refilling. Potions are not spent at full health.
 
+## Phones and tablets
+
+The game plays on touch screens in landscape (a full-screen prompt asks you to turn the phone sideways). Starting a game goes full screen.
+
+- **Move:** drag anywhere on the left side; the stick appears under your thumb. Push it to the edge to sprint.
+- **Look:** drag anywhere on the right side. Holding FIRE also lets you drag to aim while shooting.
+- **Buttons:** FIRE, JUMP, DUCK, RELOAD, USE (doors, cars, elevator; it lights up when something is in reach), SWAP weapon, SCOPE (sniper only), GRENADE and SHIELD.
+- **Driving:** the stick steers and drives, with BRAKE (handbrake), HORN and EXIT buttons.
+- **Menus:** tap the radar to enlarge it. PACK and PAUSE are in the top corner, menus scroll on short screens, and the pause screen lists the touch controls.
+- **Performance:** phones start on the Low graphics preset (changeable in the pause menu). They also render at a lower resolution, draw fewer city blocks into the fog, and keep fewer pedestrians.
+
 ## Gogo City
 
 The military base sits in the middle of Gogo City, a street grid about 860 m by 950 m. The city and its contents are generated from a fixed seed:
