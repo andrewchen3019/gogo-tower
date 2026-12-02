@@ -38,7 +38,7 @@ const fires=new FireSystem(gameScene,effects),lines=new LinePicker();
 const audio={ctx:null,enabled:false,noise:null};
 import {FieldAudio} from './field-audio.js';
 import {CarAudio} from './car-audio.js';
-import {setupTouch,isTouchDevice} from './touch.js';
+import {setupTouch,isTouchDevice,stickTurn,stickSteer} from './touch.js';
 const TOUCH=isTouchDevice();if(TOUCH)document.documentElement.classList.add('touch');
 let carAudio=null,moveSpeed=0;const fieldAudio=new FieldAudio(audio,(text,dur)=>{$('radio-caption').textContent=text;radioTime=Math.max(2.4,dur||3.4);});
 carAudio=new CarAudio(fieldAudio);
@@ -316,6 +316,8 @@ function updateProjectiles(dt){for(let i=projectiles.length-1;i>=0;i--){const p=
  if(coop?.role==='host'&&partner?.health>0&&(p.kind==='bullet'||p.kind==='boss')){const target=new THREE.Vector3(...partner.p),delta=p.vel.clone().multiplyScalar(-dt),start=p.mesh.position.clone().add(delta),seg=p.mesh.position.clone().sub(start),t=THREE.MathUtils.clamp(target.clone().sub(start).dot(seg)/(seg.lengthSq()||1),0,1);if(start.addScaledVector(seg,t).distanceTo(target)<.5){if(p.kind==='boss')explode(p.mesh.position.clone(),3.2,55,210,{lasting:false,by:'gogo'});else emitNet('damage',{amount:p.damage});remove=true;}}if(p.mesh.position.y< -30)remove=true;if(remove){gameScene.remove(p.mesh);if(!p.shared){p.mesh.geometry.dispose();p.mesh.material.dispose();}projectiles.splice(i,1);}}
 }
 function movePlayer(dt,time){if(health<=0){keys.clear();firing=false;}
+ // Touch: a sideways push on the move stick turns you.
+ if(TOUCH&&touchUI?.stick.active&&health>0)yaw+=stickTurn(touchUI.stick.x)*dt*(camera.fov<30?.3:1);
  // Duck: a 0.85 m body fits through low breaches and under desks and tables. Standing back up needs headroom.
  if(crouchHeld&&!crouch&&motion.grounded)crouch=true;else if(!crouchHeld&&crouch&&!world.blocked(pos.x,pos.z,feet+.02,.3,1.8))crouch=false;const bodyHeight=crouch?.85:1.8;
  const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),right=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),speed=(crouch?2.2:keys.has('ShiftLeft')||keys.has('ShiftRight')?7:4.6)*(isScoped()?.45:1)*dt,len=Math.hypot(forward,right)||1,dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)/len*speed,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)/len*speed;
@@ -453,7 +455,7 @@ function cityHit(hit,amount){const car=hit.object.userData.car,civ=hit.object.us
 function enterCar(car){if(health<=0)return;if(car.ai){const f=car.forward,side={x:car.x+f.z*2.4,z:car.z-f.x*2.4};const n=world.life.spawn(null,{x:side.x,z:side.z});n.state='flee';n.panic=9;n.threat={x:pos.x,z:pos.z};world.life.shout(n,'car');world.vehicles.traffic=world.vehicles.traffic.filter(c=>c!==car);car.ai=null;crime(1,'CARJACKING');}
  else if(Math.random()<.5){crime(.7,'CAR ALARM');carAudio.alarm(car,7);}
  carAudio.door(car,true);queue(.45,()=>carAudio.door(car,false));carAudio.start(car);queue(.75,()=>{if(driving===car)carAudio.engine(car,1);});
- driving=car;car.driver='player';car.parked=false;scoped=false;firing=trigger=false;crouch=crouchHeld=false;weapon.visible=false;carCam=null;yaw=car.heading+Math.PI;notify(TOUCH?'DRIVING · PUSH THE STICK TO DRIVE AND STEER · BRAKE · HORN · EXIT':'DRIVING · W/S GAS & BRAKE · A/D STEER · SPACE HANDBRAKE · H HORN · E TO GET OUT',4);sound('reload');}
+ driving=car;car.driver='player';car.parked=false;scoped=false;firing=trigger=false;crouch=crouchHeld=false;weapon.visible=false;carCam=null;yaw=car.heading+Math.PI;notify(TOUCH?'DRIVING · STICK STEERS (PUSH UP TO DRIVE) · GAS · BRAKE (HOLD TO REVERSE) · DRIFT · HORN · EXIT':'DRIVING · W/S GAS & BRAKE · A/D STEER · SPACE HANDBRAKE · H HORN · E TO GET OUT',4);sound('reload');}
 function exitCar(force=false){const c=driving;if(!c)return;const f=c.forward,r={x:-f.z,z:f.x},s=c.spec;
  let spot=null;for(const [a,b]of [[-(s.W/2+.7),0],[s.W/2+.7,0],[0,-(s.L/2+.8)],[0,s.L/2+.8],[-(s.W/2+1.6),0],[s.W/2+1.6,0]]){const x=c.x+r.x*a+f.x*b,z=c.z+r.z*a+f.z*b;if(!world.blocked(x,z,0,.32,1.8)&&!world.vehicles.blocks(x,z,.32,c)){spot={x,z};break;}}
  if(!spot&&!force){notify('NO ROOM TO GET OUT HERE',1.5);return;}spot??={x:c.x-r.x*(s.W/2+.7),z:c.z-r.z*(s.W/2+.7)};pos.set(spot.x,1.65,spot.z);
@@ -461,6 +463,8 @@ function exitCar(force=false){const c=driving;if(!c)return;const f=c.forward,r={
  c.driver=null;c.parked=true;driving=null;feet=motion.feet=0;motion.velocity=0;motion.grounded=true;pitch=0;weapon.visible=true;camera.position.copy(pos);camera.fov=66;camera.updateProjectionMatrix();}
 function driveCar(dt,time){const c=driving;if(health<=0){exitCar(true);return;}
  const input={throttle:keys.has('KeyW')||keys.has('ArrowUp'),brake:keys.has('KeyS')||keys.has('ArrowDown'),steer:(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')?1:0),handbrake:keys.has('Space')};
+ // Touch: the stick is an analog wheel; GAS, BRAKE and DRIFT are pedals.
+ if(TOUCH&&touchUI){const t=touchUI.stick,p=touchUI.pedals;if(t.active)input.steer=stickSteer(t.x);input.throttle||=p.gas;input.brake||=p.brake;input.handbrake||=p.drift;}
  const before=c.speed,impact=c.drive(dt,input,world.vehicles.carBlocked(world)),v=Math.abs(c.speed),slip=input.handbrake&&v>4?1:Math.max(0,Math.abs(c.steer)*v/18-.35)+(input.brake&&before>11?.6:0);carAudio.drive(c,{throttle:input.throttle?1:0,slip:Math.min(1,slip),brake:input.brake?1:0});
  if(impact>7){shake=Math.max(shake,Math.min(.4,impact*.012));carAudio.crash(c,impact);if(impact>11)takeDamage((impact-11)*1.6,false,{kind:'crash',at:new THREE.Vector3(c.x,1,c.z)});world.life.threat({x:c.x,z:c.z},25);}
  // Bears in the way get run down.
