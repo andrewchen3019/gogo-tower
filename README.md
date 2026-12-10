@@ -140,6 +140,10 @@ Choose a **Graphics** preset in the pause menu (saved per browser):
 
 Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, scroll to zoom, toggle wireframe, or download each model as GLB with embedded textures. Models interpret the supplied single-view references; they are not photogrammetry scans. Characters use articulated mesh groups for in-game animation; GLB exports are static meshes.
 
+## Level select (testing)
+
+Open the game with `?dev` on the URL (for example `http://localhost:4173/?dev`; the `?debug` flag works too) to skip to any level: Gogo City or floors 1 to 100. Open the picker from the **LEVEL SELECT · TESTING** button on the main menu, from **SKIP TO LEVEL** in the pause menu, or with the backtick key (`) while playing. Optional switches give full health and armor, every weapon with full ammo, and 999 coins. A jump saves over the current run. Without the flag, none of this appears. It is solo-only.
+
 ## Source and verification
 
 - `dist/models.js`: character, weapon, treasure, and tower builders

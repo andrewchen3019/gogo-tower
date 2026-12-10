@@ -127,3 +127,19 @@ html.touch #rotate-hint{z-index:60}
 #touch .t-hint{position:absolute;pointer-events:none;font:700 11px 'DM Sans',Arial,sans-serif;letter-spacing:.18em;color:#f3eee2aa;border:1.5px dashed #f3eee255;border-radius:16px;padding:22px 26px;text-align:center}
 #touch .t-hint-move{left:calc(40px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}
 #touch .t-hint-look{left:46%;top:38%;width:200px}
+
+/* ---------- Level select (testing only, ?dev) ---------- */
+#dev-levels{position:fixed;inset:0;z-index:70;background:#08110dd9;display:flex;align-items:center;justify-content:center;padding:16px}
+#dev-levels.hidden{display:none}
+.dev-box{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#101b18;border:1px solid #efbd6b55;padding:20px 22px}
+.dev-box small{color:#ff9a6b;font-size:10px;letter-spacing:2px}
+.dev-box h3{margin:6px 0 12px;font:700 28px 'Barlow Condensed',Impact,sans-serif}
+.dev-options{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:14px;font-size:13px;color:#e4e6dc}
+.dev-options input{margin-right:6px;accent-color:#efbd6b}
+#dev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+#dev-grid button{padding:10px 0;font-size:12px;background:#1a2824;border:1px solid #a1b19433;color:var(--cream);cursor:pointer}
+#dev-grid button:hover,#dev-grid button:focus-visible{border-color:var(--gold);color:var(--gold)}
+#dev-grid button.ext{grid-column:span 2;background:#24331f}
+#dev-grid button.boss{background:#4a2420}
+#dev-grid button.here{outline:2px solid var(--gold)}
+.dev-note{font-size:11px;color:#a5afa8;margin:12px 0 4px}

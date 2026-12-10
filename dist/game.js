@@ -686,3 +686,20 @@ const touchUI=setupTouch({keys,get state(){return state;},get driving(){return!!
  look(dx,dy){const k=.0047*sensitivity*(camera.fov<30?.3:1);yaw-=dx*k;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*k));},
  fire(on){if(on&&!driving){firing=true;trigger=true;}else firing=false;},jump,crouch(){crouchHeld=!crouchHeld;},reload,grenade:throwGrenade,interact,cycleWeapon:()=>cycleWeapon(1),
  scope(){scoped=WEAPONS[weaponId].scope?!scoped:false;},shield(){if(health>0){toggleShield(shield);updateHUD();}},horn(on){if(driving)carAudio.horn(driving,on);},gallery(dx){galleryAngle+=dx*.008;}});
+
+// ---------- Level select (testing only) ----------
+// Open the game with ?dev (or ?debug) to jump straight to any floor: from the main menu, the pause
+// menu, or with the ` key in play. Optional full health, every weapon with full ammo, and coins.
+const DEV=/[?&](dev|debug)\b/.test(location.search);let devFrom=null;
+if(DEV){for(const id of ['dev-levels-menu','dev-levels-pause'])show(id,true);
+ const grid=$('dev-grid');for(let f=0;f<=100;f++){const b=document.createElement('button');b.textContent=f===0?'EXT · CITY':f===100?'100 ★':String(f);b.dataset.floor=f;if(f===0)b.className='ext';if(f===100)b.className='boss';b.title=f===0?'Gogo City and the military base':f===100?'Gogo\'s vault (boss)':'Floor '+f;b.onclick=()=>devJump(f);grid.appendChild(b);}
+ $('dev-levels-menu').onclick=()=>openLevels('menu');$('dev-levels-pause').onclick=()=>openLevels('pause');$('dev-close').onclick=closeLevels;
+ window.addEventListener('keydown',e=>{if(e.code==='Backquote'&&!e.repeat&&!coop){e.preventDefault();if(!$('dev-levels').classList.contains('hidden'))closeLevels();else if(state==='playing'){pause();openLevels('pause');}else if(state==='menu')openLevels('menu');else if(state==='paused')openLevels('pause');}else if(e.code==='Escape'&&!$('dev-levels').classList.contains('hidden')){e.stopImmediatePropagation();closeLevels();}},true);}
+function openLevels(from){if(coop){notify('LEVEL SELECT IS FOR SOLO TESTING',2);return;}devFrom=from;for(const b of $('dev-grid').children)b.classList.toggle('here',state!=='menu'&&+b.dataset.floor===floor);show('dev-levels');}
+function closeLevels(){show('dev-levels',false);devFrom=null;}
+function devJump(f){if(coop)return;closeLevels();const heal=$('dev-heal').checked;
+ if(state==='menu'||!world){start(f,'new');if(heal)armor=100;}
+ else{show('pause',false);show('inventory',false);show('end',false);buildFloor(f,{...loadout(),health:heal?100:Math.max(1,health),armor:heal?100:armor,seed:runSeed});}
+ if($('dev-arsenal').checked){weapons=[...WEAPON_ORDER];for(const w of WEAPON_ORDER)mags[w]=magazineFor(w,wallet.upgrades);if((inventory.grenades||0)<3)collectItem(inventory,'grenades',3-(inventory.grenades||0),wallet.upgrades);collectItem(inventory,'ammo',9999,wallet.upgrades);}
+ if($('dev-coins').checked)wallet.coins=Math.max(wallet.coins,999);
+ state='playing';lock();updateHUD();saveRun();notify('TESTING · JUMPED TO '+(f===0?'GOGO CITY':'FLOOR '+f),3);}
