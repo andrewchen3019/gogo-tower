@@ -45,17 +45,6 @@ The game plays on touch screens in landscape (a full-screen prompt asks you to t
 - **Menus:** the radar sits in the top-left corner, away from the buttons; it shrinks automatically on short screens so it never covers a control, and a tap enlarges it over the left half of the screen. PACK and PAUSE are in the top corner, menus scroll on short screens, and the pause screen lists the touch controls.
 - **Performance:** phones start on the Low graphics preset (changeable in the pause menu). They also render at a lower resolution, draw fewer city blocks into the fog, and keep fewer pedestrians.
 
-## Choosing your way in
-
-The campaign opens on a Gogo City sidewalk. Juniper, Lion's handler, radios in: the base gate cannot be walked through. She points to four contacts, each starred on the radar and marked by a column of light over their shop. She also wires 80 coins, enough for one paid deal or two cheaper ones. Shop stashes and bears supply more. Walk up to a contact and press E (USE on touch) to talk. Every deal changes how the base plays:
-
-- **The Disguise** (Velvet, a clothing boutique): buy a bear uniform for 60 coins, or grab it and run (two wanted stars). Bears take you for one of their own beyond arm's length, and greet you as you pass. Up close they grow suspicious, and a meter on screen shows it. Firing, or being wanted, gives you away. The uniform holds into the tower until it is blown.
-- **The Supply Truck** (Bramble, a garage): free. Drive Bramble's white laundry van to the gate with no damage and no stars, and the guards wave you through. Nobody looks inside while you drive it around the base. Bramble hid ammo and grenades under the laundry.
-- **The Blueprints** (Hazel, a bookshop): 40 coins. Every bear inside the base shows on your radar. Stand at a generator and press E to pull its fuses by paw: it takes a few seconds and must go unseen, and it shuts the generator down without a blast. The blueprints also map floors 1 to 5 of the tower.
-- **The False Alarm** (Pickles, the bear precinct's dispatcher): 30 coins. When you near the gate, Pickles radios in a fake robbery, and the patrols nearest the gate run off across town for three minutes. Stay out of sight while they pass.
-
-Going in wanted, or being seen at the gate, puts the whole base on lockdown. Slipping in unseen keeps it quiet. Killing a contact closes that way in for good. Ordinary shopkeepers share gossip that points toward the contacts. Entering the tower shows "the story so far", and the end screen recaps the way you chose.
-
 ## Gogo City
 
 The military base sits in the middle of Gogo City, a street grid about 860 m by 950 m. The city and its contents are generated from a fixed seed:
@@ -73,9 +62,6 @@ The military base sits in the middle of Gogo City, a street grid about 860 m by 
 - **Radar:** the bear radar shows city blocks, buildings (labelled up close), cars and your wanted level. M shows the whole city.
 
 ## Campaign, floor plans, and patrols
-
-Tower floors are carved into fewer, larger rooms, averaging about 90 m², with no 4 m closets, and they are furnished more sparsely so there is room to move and fight. Each floor still has at least a dozen room purposes on almost every plan.
-
 
 The campaign begins on a sidewalk in **Gogo City**, on the avenue south of the Gogo Tower military base. The base is a walled compound about 300 m across, with the tower at its centre and watchtowers on the walls. Its districts are: the main gate checkpoint, barracks, training yard, armory bunker, field hospital, supply warehouse, motor pool, parade ground, gun emplacements, west power station, radar station, tower plaza, communications, headquarters, helipad and fuel depot. Nine buildings are enterable, with real doors, destructible walls, windows and furniture: two barracks, the armory, field hospital, warehouse, garage, radar control, headquarters and communications. They hold supplies: an SMG crate, ammunition, potions, armor, grenades and coins. Every building has a stash of coins and a health potion, every district yard has a potion (several also have armor), and coin piles line the base roads: about 900 coins, 27 potions and 7 armor vests in all. Bear squads patrol each district along the base roads and into the buildings. Sentries hold four watchtowers, searchlights sweep the grounds, and an alarm siren sounds from the loudspeakers while any squad is on alert.
 
@@ -168,7 +154,6 @@ Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, 
 - `dist/city-plan.js`: Gogo City plan data (blocks, buildings, shops, street furniture, parked cars, navigation and sidewalk graphs) and shop interiors; pure data, tested in Node
 - `dist/city.js`: city renderer: procedural facade textures, shop-sign atlases, merged per-chunk geometry, spatial collision index, lazy interiors
 - `dist/city-life.js`: pedestrians and their reactions
-- `dist/story.js`: the city opening: contacts, deals, disguise rules, the false alarm, entry reports, recaps and save cleaning
 - `dist/vehicles.js`: car models, driving physics, collisions, damage and traffic AI
 - `dist/car-audio.js`: engine, gearbox, tyre, horn, crash, door, starter and alarm sound synthesis
 - `dist/voice.js`, `dist/voice-worker.js`, `dist/lexicon.js`: speech synthesis (text to phonemes, intonation, formant voice) and its pronunciation lexicon; `npm run lexicon` regenerates the lexicon from the game's dialogue

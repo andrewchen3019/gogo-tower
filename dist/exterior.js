@@ -141,11 +141,6 @@ export class ExteriorWorld extends MazeWorld{
   if(expanded){ctx.font='bold 6px sans-serif';ctx.fillStyle='#c9cba5cc';for(const zn of L.zones){if(zn.name==='Gogo City'||zn.name==='Tower plaza')continue;const [x,z]=P((zn.x0+zn.x1)/2,(zn.z0+zn.z1)/2),words=zn.name.toUpperCase().split(' ');ctx.fillText(words[0],x,z-9);if(words.length>1)ctx.fillText(words.slice(1).join(' '),x,z-2);}}
   const [px,pz]=P(p.x,p.z);ctx.strokeStyle='#dc8e5d55';ctx.beginPath();ctx.arc(px,pz,radius*scale,0,Math.PI*2);ctx.stroke();
   for(const c of extras.cars||[]){const [x,y]=P(c.x,c.z);ctx.fillStyle='#8fc3e0';ctx.fillRect(x-1.5,y-1.5,3,3);}
-  // Story contacts (gold stars) and the supply truck; off-screen ones sit on the edge, pointing the way.
-  const edge=(x,y)=>{const m=10,inside=x>m&&x<w-m&&y>m&&y<h-m-12;return[Math.max(m,Math.min(w-m,x)),Math.max(m,Math.min(h-m-12,y)),inside];};
-  const star=(x,y,r)=>{ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();ctx.fill();};
-  ctx.textAlign='center';for(const c of extras.contacts||[]){const [x,y,inside]=edge(...P(c.x,c.z));ctx.fillStyle='#ffd27a';star(x,y,inside?6:4.5);if(inside||expanded){ctx.font='bold 7px sans-serif';ctx.fillText(c.label.toUpperCase(),x,y-8);}}
-  if(extras.truck){const [x,y,inside]=edge(...P(extras.truck.x,extras.truck.z));ctx.fillStyle='#f2efe6';ctx.fillRect(x-3.5,y-2.5,7,5);if(inside){ctx.font='bold 7px sans-serif';ctx.fillText('TRUCK',x,y-6);}}
   for(const g of bears){const [x,y]=P(g.x,g.z);ctx.fillStyle=g.seen?'#ff6b4a':'#e18b64';ctx.fillRect(x-2.5,y-2.5,5,5);}
   ctx.save();ctx.translate(px,pz);ctx.rotate(-yaw);ctx.fillStyle='#ffebaa';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-4.5,5);ctx.lineTo(4.5,5);ctx.closePath();ctx.fill();ctx.restore();
   ctx.fillStyle='#c9cba5';ctx.font='bold 9px sans-serif';ctx.textAlign='left';ctx.fillText((insideBase(p.x,p.z)?'BASE RADAR ':'CITY RADAR ')+Math.round(radius)+' m · '+this.generatorsLeft()+' GENERATORS LEFT'+(extras.wanted?' · WANTED '+'★'.repeat(extras.wanted):''),6,h-7);
