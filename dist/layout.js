@@ -61,7 +61,8 @@ function walkable(occ,i){if(i<0||blockedCell(occ[i]))return false;const gx=i%GW,
 
 // ---------- Plan archetypes ----------
 export const ARCHETYPES=['spine','ring','comb','cross','atrium','open','double','zigzag'];
-const FILL={spine:[3,3],ring:[3,2],comb:[3,2],cross:[3,3],atrium:[3,2],open:[4,3],double:[4,2],zigzag:[3,3]};
+// Largest room (cells) each archetype carves; rooms are at least two cells wide where space allows.
+const FILL={spine:[4,3],ring:[4,3],comb:[4,3],cross:[4,3],atrium:[4,3],open:[4,4],double:[5,3],zigzag:[4,3]};
 export function archetypeFor(floor){return ARCHETYPES[(floor*5+Math.floor(floor/7))%ARCHETYPES.length];}
 
 export function generateLayout(floor,seed){
@@ -89,11 +90,11 @@ export function generateLayout(floor,seed){
  for(const key of hallCells){const [c,r]=key.split(',').map(Number);if(!free(c,r))continue;const reg=region('hall','hall'),q=[[c,r]];claim(reg,c,r);while(q.length){const [x,y]=q.pop();for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(hallCells.has(nx+','+ny)&&free(nx,ny)){claim(reg,nx,ny);q.push([nx,ny]);}}}}
  // Carve the remaining space into rooms of varying size.
  const [maxW,maxH]=FILL[archetype],sx=chance(.5)?1:-1,sy=chance(.5)?1:-1;
- for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++){const r=sy>0?i:ROWS-1-i,c=sx>0?j:COLS-1-j;if(!free(c,r))continue;let w=int(1,maxW),h=int(1,maxH);if(w*h===1&&chance(.75))w=int(2,maxW);let ww=0;while(ww<w&&free(c+sx*ww,r))ww++;let hh=1;while(hh<h){let ok=true;for(let k=0;k<ww;k++)if(!free(c+sx*k,r+sy*hh))ok=false;if(!ok)break;hh++;}const reg=region('room');for(let y=0;y<hh;y++)for(let k=0;k<ww;k++)claim(reg,c+sx*k,r+sy*y);}
- // Merge some small rooms into neighbours to create L- and T-shaped spaces.
+ for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++){const r=sy>0?i:ROWS-1-i,c=sx>0?j:COLS-1-j;if(!free(c,r))continue;let w=int(2,maxW),h=int(chance(.3)?1:2,maxH);let ww=0;while(ww<w&&free(c+sx*ww,r))ww++;let hh=1;while(hh<h){let ok=true;for(let k=0;k<ww;k++)if(!free(c+sx*k,r+sy*hh))ok=false;if(!ok)break;hh++;}const reg=region('room');for(let y=0;y<hh;y++)for(let k=0;k<ww;k++)claim(reg,c+sx*k,r+sy*y);}
+ // Merge small rooms into neighbours: no cramped closets, and more L- and T-shaped spaces.
  const neighbours=reg=>{const s=new Set();for(const [c,r]of reg.cells)for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const n=grid[r+dy]?.[c+dx];if(n!==undefined&&n!==-1&&n!==reg.id)s.add(n);}return[...s];};
  const merge=(a,b)=>{for(const [c,r]of b.cells){grid[r][c]=a.id;a.cells.push([c,r]);}b.cells=[];};
- for(const reg of regions){if(reg.kind!=='room'||reg.type||!reg.cells.length)continue;const small=reg.cells.length<=(reg.cells.length===1?1:3);if(!small||!chance(reg.cells.length===1?.65:.2))continue;const options=neighbours(reg).map(i=>regions[i]).filter(o=>o.kind==='room'&&!o.type&&o.cells.length&&o.cells.length+reg.cells.length<=9);if(options.length)merge(pick(options),reg);}
+ for(const reg of regions){if(reg.kind!=='room'||reg.type||!reg.cells.length)continue;const small=reg.cells.length<=3;if(!small||!chance(reg.cells.length===1?1:reg.cells.length===2?.5:.15))continue;const options=neighbours(reg).map(i=>regions[i]).filter(o=>o.kind==='room'&&!o.type&&o.cells.length&&o.cells.length+reg.cells.length<=10);if(options.length)merge(pick(options),reg);}
  const live=regions.filter(r=>r.cells.length),remap=new Map(live.map((r,i)=>[r.id,i]));live.forEach((r,i)=>r.id=i);for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)grid[r][c]=remap.get(grid[r][c]);regions.length=0;regions.push(...live);
  // Facade segments, including the stair-tower doors and the lobby entrance.
  const facade=[];const facadeAt=(x,z)=>facade.find(f=>Math.abs(f.x-x)<.01&&Math.abs(f.z-z)<.01);
@@ -114,7 +115,10 @@ export function generateLayout(floor,seed){
  const rooms=regions.filter(r=>r.kind==='room'&&!r.type).sort((a,b)=>b.cells.length-a.cells.length||a.id-b.id);
  if(floor===100&&rooms.length){const far=arrival?toWorld(arrival,0,-20):{x:0,z:0};const best=[...rooms].sort((a,b)=>b.cells.length*8+dist(b,far)-a.cells.length*8-dist(a,far))[0];best.type='vault';used.add('vault');}
  function dist(reg,p){const [c,r]=reg.cells[0];return Math.hypot(cellX(c)-p.x,cellZ(r)-p.z);}
- for(const reg of rooms){if(reg.type)continue;const n=reg.cells.length,cls=n<=2?'small':n<=6?'mid':'big';const pool=SIZE_CLASS[cls].filter(t=>!used.has(t)&&t!=='vault');const fav=pool.filter(t=>department.favorites.includes(t));let type=(fav.length&&chance(.75)?pick(fav):pool.length?pick(pool):null);if(!type)type=pick(SIZE_CLASS[cls].filter(t=>t!=='vault'&&t!=='atrium'));used.add(type);reg.type=type;}
+ for(const reg of rooms){if(reg.type)continue;const n=reg.cells.length,cls=n<=2?'small':n<=6?'mid':'big';const pool=SIZE_CLASS[cls].filter(t=>!used.has(t)&&t!=='vault');const fav=pool.filter(t=>department.favorites.includes(t));let type=(fav.length&&chance(.75)?pick(fav):pool.length?pick(pool):null);
+  // A class that has run out of fresh purposes borrows from the neighbouring size before repeating one.
+  if(!type){const near={small:['mid'],mid:['big','small'],big:['mid']}[cls].flatMap(k=>SIZE_CLASS[k]).filter(t=>!used.has(t)&&t!=='vault'&&t!=='atrium'&&t!=='lobby');type=near.length?pick(near):null;}
+  if(!type)type=pick(SIZE_CLASS[cls].filter(t=>t!=='vault'&&t!=='atrium'));used.add(type);reg.type=type;}
  // Doors: rooms open onto halls, then components are joined, then the department adds loops.
  const parent=regions.map((_,i)=>i),find=i=>parent[i]===i?i:(parent[i]=find(parent[i])),union=(a,b)=>{parent[find(a)]=find(b);};
  const open=(e,type)=>{e.type=type;union(e.a,e.b);};
@@ -162,7 +166,7 @@ function furnish(layout,occ,rand,int,pick,chance){
   const recipe=[...(room.kind==='hall'?RECIPES.hall:RECIPES[room.type]||RECIPES.office)];if(layout.floor===100&&room.type==='vault')recipe.unshift(['pedestal','center',[1,1]]);
   const area=room.cells.length*16,targets=approach.filter(a=>a.id===room.id).map(a=>gridIndex(a.x,a.z)).filter(i=>i>=0);const hub=gridIndex(room.x,room.z);
   const sides=[];for(const [c,r]of room.cells)for(const [side,dc,dr]of [['n',0,-1],['s',0,1],['w',-1,0],['e',1,0]]){const n=layout.grid[r+dr]?.[c+dc];if(n===room.id)continue;const fid=n===undefined?'f'+side+(side==='n'||side==='s'?c:r):null;sides.push({c,r,side,window:fid&&windowSide.has(fid)});}
-  let placed=0;const limit=Math.max(2,Math.round(area/(room.kind==='hall'?22:4.2)));
+  let placed=0;const limit=Math.max(2,Math.round(area/(room.kind==='hall'?30:7)));
   for(const [kind,place,count]of recipe){
    const def=PROPS[kind];let n=Array.isArray(count)?int(count[0],count[1]):Math.max(1,Math.round(area/count.per*(.7+rand()*.4)));
    for(let k=0;k<n&&placed<limit;k++){

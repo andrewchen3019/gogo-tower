@@ -50,6 +50,6 @@ export function setupTouch(api){if(!isTouchDevice())return null;document.body.cl
  return{update(){const st=api.state,playing=st==='playing';if(st!==lastState){root.classList.toggle('active',playing);hint.classList.toggle('active',playing);if(!playing)releaseAll();lastState=st;}if(!playing)return;
    if(api.driving!==lastDriving){lastDriving=api.driving;foot.classList.toggle('hidden',lastDriving);car.classList.toggle('hidden',!lastDriving);root.querySelector('.t-hint-look').classList.toggle('hidden',lastDriving||looked);releaseAll();}
    if((fitClock-=1)<=0){fitClock=30;fitMap();}
-   for(const b of buttons){const a=b.dataset.act;if(a==='use')b.classList.toggle('ready',/\[ E \]|STEAL|CARJACK|GET OUT|ELEVATOR|REVIVE/.test(api.prompt));if(a==='scope'){b.classList.toggle('hidden',!api.scopeable);b.classList.toggle('on',api.scoped);}if(a==='crouch')b.classList.toggle('on',api.crouched);}},
+   for(const b of buttons){const a=b.dataset.act;if(a==='use')b.classList.toggle('ready',/\[ E \]|STEAL|CARJACK|GET OUT|ELEVATOR|REVIVE|TALK|FUSES|CHAT/.test(api.prompt));if(a==='scope'){b.classList.toggle('hidden',!api.scopeable);b.classList.toggle('on',api.scoped);}if(a==='crouch')b.classList.toggle('on',api.crouched);}},
   release:releaseAll,fitMap,stick:stickState,pedals};
 }
