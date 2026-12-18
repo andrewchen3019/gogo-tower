@@ -21,7 +21,16 @@ class Surface{
  scorch(i,amount=.7){const c=this.cells[i];if(!c||c.hp<=0)return;c.char=true;const k=this.kind==='glass'?1:Math.max(.25,(.45+.55*c.hp/c.max)*amount);this.mesh.setColorAt(i,new THREE.Color().setScalar(k));this.mesh.instanceColor.needsUpdate=true;}
 }
 export class MazeWorld{
- constructor(scene,effects,floor,seed){this.scene=scene;this.effects=effects;this.floor=floor;this.seed=seed;this.root=new THREE.Group();scene.add(this.root);this.detail=new THREE.Group();this.root.add(this.detail);this.layout=this.makeLayout(floor,seed);this.navigation=this.makeNavigation();this.towers=layoutTowers(this.layout);this.targets=[];this.surfaces=[];this.solids=[];this.doors=[];this.fixtures=[];this.lights=[];this.items=[];this.breaches=0;this.explored=new Set();this.lightingClock=0;this.rand=seededRandom(seed^0x789a);this.build();this.root.updateMatrixWorld(true);}
+ // defer: build later in small steps (see step()), so a floor can be prepared in the background
+ // a few milliseconds per frame instead of freezing the game while it is built.
+ constructor(scene,effects,floor,seed,{defer=false,layout=null}={}){this.presetLayout=layout;this.scene=scene;this.effects=effects;this.floor=floor;this.seed=seed;this.root=new THREE.Group();scene.add(this.root);this.detail=new THREE.Group();this.root.add(this.detail);this.targets=[];this.surfaces=[];this.solids=[];this.doors=[];this.fixtures=[];this.lights=[];this.items=[];this.breaches=0;this.explored=new Set();this.lightingClock=0;this.rand=seededRandom(seed^0x789a);
+  this.pending=this.steps();if(!defer)this.finish();}
+ *steps(){this.layout=this.presetLayout||this.makeLayout(this.floor,this.seed);this.presetLayout=null;yield;this.navigation=this.makeNavigation();yield;this.towers=layoutTowers(this.layout);
+  if(this.build===MazeWorld.prototype.build)yield*this.buildSteps();else this.build();this.root.updateMatrixWorld(true);}
+ // Runs construction for up to `budget` ms. Returns true once the floor is complete.
+ step(budget=6){if(!this.pending)return true;const end=performance.now()+budget;while(performance.now()<end){if(this.pending.next().done){this.pending=null;return true;}}return false;}
+ finish(){while(this.pending&&!this.pending.next().done);this.pending=null;return this;}
+ get ready(){return!this.pending;}
  makeLayout(floor,seed){return generateLayout(floor,seed);}
  makeNavigation(){return createNavigation(this.layout);}
  solid(material,p,s,{breakable=false,hp=70,body=true,flammable=false}={}){const m=box(this.root,material,p,s);m.userData.obstacle={x:p[0],y:p[1],z:p[2],sx:s[0],sy:s[1],sz:s[2],hp:breakable?hp:Infinity,max:hp};m.userData.breakable=breakable;if(body)this.solids.push(m);this.targets.push(m);
@@ -46,21 +55,25 @@ export class MazeWorld{
  window(x,z,axis,width=4){this.panel(x,z,axis,'wall',null,{width,windowWidth:width-.82});const glassCells=[];const panes=Math.max(1,Math.round((width-.82)/1.55));const pw=(width-.82)/panes;for(let c=0;c<panes;c++)for(let r=0;r<2;r++){const along=-(width-.82)/2+(c+.5)*pw;glassCells.push({x:x+(axis==='x'?along:0),y:1.1+(r+.5)*1.1,z:z+(axis==='z'?along:0),sx:axis==='x'?pw-.05:.06,sy:1.05,sz:axis==='z'?pw-.05:.06,hp:8,max:8,kind:'glass'});}new Surface(this,glassCells,this.glassMaterial,null,'glass');
   for(let c=0;c<=panes;c++){const along=-(width-.82)/2+c*pw;box(this.detail,mat(0x2f3d3b),[x+(axis==='x'?along:0),2.2,z+(axis==='z'?along:0)],[axis==='x'?.065:.28,2.3,axis==='z'?.065:.28]);}for(const y of [1.1,2.2,3.3])box(this.detail,mat(0x3c4e49),[x,y,z],[axis==='x'?width-.7:.3,.065,axis==='z'?width-.7:.3]);
  }
- build(){
+ build(){for(const _ of this.buildSteps());}
+ *buildSteps(){
   const L=this.layout,department=L.department,jitter=new THREE.Color(department.wall).offsetHSL((this.rand()-.5)*.06,(this.rand()-.5)*.1,(this.rand()-.5)*.08);
-  this.wallMaterial=concrete(jitter.getHex());this.glassMaterial=new THREE.MeshStandardMaterial({color:0x7aafb9,transparent:true,opacity:.27,roughness:.15,metalness:.3,depthWrite:false});this.fixtureSpots=[];
-  const floorMat=concrete(0x737c70);
+  this.wallMaterial=concrete(jitter.getHex());yield;this.glassMaterial=new THREE.MeshStandardMaterial({color:0x7aafb9,transparent:true,opacity:.27,roughness:.15,metalness:.3,depthWrite:false});this.fixtureSpots=[];
+  const floorMat=concrete(0x737c70);yield;
   const floor=this.solid(floorMat,[0,-.16,0],[48,.32,40],{body:false});floor.castShadow=false;
-  const ceiling=this.solid(mat(0x46534a),[0,4.55,0],[48,.25,40],{body:false});ceiling.castShadow=false;
-  for(const room of L.rooms){decorateRoom(this,room);for(const [c,r]of room.cells)this.fixture(cellX(c),cellZ(r));}
+  const ceiling=this.solid(mat(0x46534a),[0,4.55,0],[48,.25,40],{body:false});ceiling.castShadow=false;yield;
+  yield;
+  for(const room of L.rooms){decorateRoom(this,room);for(const [c,r]of room.cells)this.fixture(cellX(c),cellZ(r));yield;}
   // Partitions: each grid line becomes long wall panels with door and archway openings.
   const edgeMap=new Map(L.edges.map(e=>[e.id,e]));
   const runLine=(segments)=>{let run=[];const flush=()=>{if(!run.length)return;const first=run[0],last=run[run.length-1],axis=first.axis,cx=(first.x+last.x)/2,cz=(first.z+last.z)/2,width=4*run.length,openings=run.filter(e=>e.type!=='wall').map(e=>({at:axis==='x'?e.x-cx:e.z-cz,width:2.42,bottom:-1,top:3.31}));const s=this.panel(cx,cz,axis,'wall',null,{width,openings});s.edges=run;run=[];};for(const e of segments){if(e)run.push(e);else flush();}flush();};
   for(let k=1;k<COLS;k++)runLine(Array.from({length:ROWS},(_,r)=>edgeMap.get(`v${k}-${r}`)));
   for(let k=1;k<ROWS;k++)runLine(Array.from({length:COLS},(_,c)=>edgeMap.get(`h${c}-${k}`)));
-  for(const e of L.edges){if(e.type==='door')this.door(e);else if(e.type==='open')this.doorFrame(e);}
+  yield;
+  for(const e of L.edges){if(e.type==='door'){this.door(e);yield;}else if(e.type==='open')this.doorFrame(e);}
   // Facade: windows, plain walls, tower doors and the lobby entrance.
   for(const f of L.facade){
+   yield;
    if(f.type==='window')this.window(f.x,f.z,f.axis);
    else if(f.type==='entrance'){const at=f.x<0?1:-1;this.panel(f.x,f.z,f.axis,'wall',null,{width:4,openings:[{at,width:2.02,bottom:-1,top:3.31}]});box(this.root,mat(0x39494b),[f.x-at*1.02,1.5,f.z],[.1,3,.3]);for(const dz of [.8,2.6])box(this.detail,new THREE.MeshStandardMaterial({color:0x83b8c4,transparent:true,opacity:.28,roughness:.1,metalness:.4}),[f.x-at*1.45,1.5,f.z+dz*.15],[.85,2.9,.05]);}
    else if(f.type==='elevator'){this.panel(f.x,f.z,f.axis,'wall',null,{width:4,openings:[{at:0,width:1.84,bottom:-1,top:2.62}]});}
@@ -68,13 +81,15 @@ export class MazeWorld{
    else this.panel(f.x,f.z,f.axis,'wall',null,{width:4});
   }
   if(this.floor===1){box(this.root,mat(0x2a3633),[0,4.6,21.4],[8,.25,3]);mesh(this.root,new THREE.PlaneGeometry(5,.7),label('GOGO TOWER · MAIN LOBBY'),[0,3.9,19.86]).rotation.y=Math.PI;}
-  for(const p of L.props)renderProp(this,p);
-  for(const t of this.towers)this.buildTower(t);
+  let n=0;for(const p of L.props){renderProp(this,p);if(++n%6===0)yield;}
+  yield;
+  for(const t of this.towers){this.buildTower(t);yield;}
   if(this.layout.facade.some(f=>f.type==='elevator'))this.buildElevator();
   // Ceiling fixtures share two instanced meshes; a small pool of real lights follows the player.
   const housing=new THREE.InstancedMesh(cube,mat(0x323d37),this.fixtureSpots.length),panel=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({color:0xf4dbab}),this.fixtureSpots.length);this.fixtureSpots.forEach(([x,y,z],i)=>{dummy.position.set(x,y,z);dummy.scale.set(1.8,.12,.5);dummy.rotation.set(0,0,0);dummy.updateMatrix();housing.setMatrixAt(i,dummy.matrix);dummy.position.y=y-.07;dummy.scale.set(1.5,.025,.34);dummy.updateMatrix();panel.setMatrixAt(i,dummy.matrix);});this.root.add(housing,panel);
   for(let i=0;i<5;i++){const light=new THREE.PointLight(0xffdeb0,14,13,1.9);this.root.add(light);this.lights.push(light);}
-  batchDetails(this.detail);this.detail.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+  yield;
+  batchDetails(this.detail);this.detail.traverse(o=>{if(o.isMesh)o.castShadow=false;});yield;
   const city=new THREE.Group();this.root.add(city);for(let i=0;i<28;i++){const a=i/28*Math.PI*2,d=55+this.rand()*35,h=10+this.rand()*32,base=-5-Math.min(this.floor*1.2,65),x=Math.cos(a)*d,z=Math.sin(a)*d;box(city,mat(0x24353b),[x,base+h/2,z],[5+this.rand()*8,h,6]);for(let y=base+3;y<base+h;y+=3)box(city,new THREE.MeshBasicMaterial({color:i%3?0x675e40:0x647d7e}),[x,y,z+3.02],[3,.25,.025]);}
  }
  // A scissor stair tower: identical geometry whether it is the tower you climb (offset 0) or

@@ -140,6 +140,15 @@ Choose a **Graphics** preset in the pause menu (saved per browser):
 
 Inspect Lion, a bear soldier, Gogo, and the 100-story exterior. Drag to rotate, scroll to zoom, toggle wireframe, or download each model as GLB with embedded textures. Models interpret the supplied single-view references; they are not photogrammetry scans. Characters use articulated mesh groups for in-game animation; GLB exports are static meshes.
 
+## Loading and smoothness
+
+The game prepares its work ahead of time, so play does not stall:
+
+- **Gogo City is built behind the loading screen**, with its shaders compiled, so Start is near-instant. Returning to the main menu prepares it again.
+- **The next tower floor is prepared while you play.** A Web Worker generates its plan, its geometry is built a few milliseconds per frame (less on a struggling device), and its shaders are compiled with the exact lighting it will have. Climbing the stairs or taking the elevator just swaps it in.
+- **Nothing compiles mid-fight.** Muzzle and blast flashes share a fixed pool of lights, so the light count never changes, and the boss treasure glow borrows one of the floor's lights. Every material that can appear later (smoke, fire, decals, bullets, grenades, every pickup and gun, Gogo, the replay avatar) is compiled with the level, including its shadow and ambient-occlusion variants.
+- **The recorded voice clips download while the menu is up.**
+
 ## Level select (testing)
 
 Open the game with `?dev` on the URL (for example `http://localhost:4173/?dev`; the `?debug` flag works too) to skip to any level: Gogo City or floors 1 to 100. Open the picker from the **LEVEL SELECT · TESTING** button on the main menu, from **SKIP TO LEVEL** in the pause menu, or with the backtick key (`) while playing. Optional switches give full health and armor, every weapon with full ammo, and 999 coins. A jump saves over the current run. Without the flag, none of this appears. It is solo-only.
