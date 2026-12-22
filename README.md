@@ -10,7 +10,9 @@ Use Node.js 22.13 or newer. Run `npm run dev` from this directory and open http:
 
 Choose **Play co-op** and **Host as Lion** to get an eight-character room code and an invite link. Your friend opens the game anywhere, chooses **Join as Mew Mew** and enters the code (or just opens the invite link). Lion starts the mission once both players are in the room. Both players must reach the exit, stairs or elevator together. Press **E** near a downed partner to revive them.
 
-Co-op is peer-to-peer: the two browsers connect directly over WebRTC (bundled PeerJS, `dist/vendor/peerjs.min.js`). The public PeerJS broker exchanges only the connection handshake, so co-op needs no game server or database. It works the same on Vercel, any static host, or `npm run dev`. The host's browser runs the world and the guest sends commands to it, so keep the host's tab open. PeerJS's public STUN/TURN servers handle most home and mobile networks; very locked-down networks may block peer-to-peer connections.
+Co-op is peer-to-peer: the two browsers connect directly over WebRTC (bundled PeerJS, `dist/vendor/peerjs.min.js`). The public PeerJS broker exchanges only the connection handshake, so co-op needs no game server or database. It works the same on Vercel, any static host, or `npm run dev`. The host's browser runs the world and the guest sends commands to it, so keep the host's tab open. Public STUN servers let most home networks connect directly. Some mobile, school, office and VPN networks block direct connections; those need a TURN relay.
+
+To add a relay on Vercel, create a TURN key in Cloudflare Realtime, set `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` in the Vercel project's environment variables, and redeploy. `api/ice.js` then gives players short-lived relay credentials. Anyone who can open the site can request them, so watch the usage on that key.
 
 For local testing you can point the game at a self-hosted PeerJS server with `?peerserver=host:port`. Add `?relay` to use the original HTTP relay instead (`npm run dev`, or the Cloudflare Worker with a D1 binding named `DB`).
 

@@ -6,6 +6,10 @@
 // PeerJS server (used by the local tests).
 const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',PREFIX='gogo-tower-v2-',TICK=150;
 const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>CODE_CHARS[n%32]).join('');
+// PeerJS's built-in TURN hosts no longer exist, so supply our own list. /api/ice adds a TURN relay
+// when the deployment has one configured (see README); static hosts simply use STUN.
+const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+async function iceServers(){try{const r=await fetch('/api/ice',{signal:AbortSignal.timeout(5000)});if(!r.ok)return STUN;const extra=(await r.json()).iceServers;return Array.isArray(extra)?[...STUN,...extra]:STUN;}catch{return STUN;}}
 let peerLibrary=null;
 function loadPeer(){if(window.Peer)return Promise.resolve(window.Peer);return peerLibrary??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=()=>window.Peer?resolve(window.Peer):reject(new Error('The multiplayer library failed to load.'));s.onerror=()=>{peerLibrary=null;reject(new Error('The multiplayer library failed to load. Check your connection.'));};document.head.append(s);});}
 const withTimeout=(promise,ms,message)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]);
@@ -13,17 +17,19 @@ const withTimeout=(promise,ms,message)=>Promise.race([promise,new Promise((_,rej
 class PeerClient{
  constructor({capture,receive,status}){Object.assign(this,{capture,receive,status,role:null,code:'',seq:0,command:0,ack:0,pending:[],timer:null,stopped:true,peer:null,conn:null,lastSeen:0});}
  async open(code){
-  const Peer=await loadPeer();this.role=code?'guest':'host';this.seq=this.command=this.ack=0;this.pending=[];
-  const server=new URLSearchParams(location.search).get('peerserver'),options={debug:0,...(server?{host:server.split(':')[0],port:Number(server.split(':')[1]||9000),path:'/',secure:false}:{})};
+  const [Peer,ice]=await Promise.all([loadPeer(),iceServers()]);this.role=code?'guest':'host';this.seq=this.command=this.ack=0;this.pending=[];
+  const server=new URLSearchParams(location.search).get('peerserver'),options={debug:0,config:{iceServers:ice},...(server?{host:server.split(':')[0],port:Number(server.split(':')[1]||9000),path:'/',secure:false}:{})};
   const makePeer=id=>new Promise((resolve,reject)=>{const peer=id?new Peer(id,options):new Peer(options);peer.once('open',()=>resolve(peer));peer.once('error',e=>{peer.destroy();reject(e);});});
   if(this.role==='host'){
    for(let attempt=0;attempt<4&&!this.peer;attempt++){const candidate=randomCode();try{this.peer=await withTimeout(makePeer(PREFIX+candidate),12000,'Could not reach the multiplayer service. Check your connection and try again.');this.code=candidate;}catch(e){if(e.type!=='unavailable-id')throw friendly(e);}}
    if(!this.peer)throw new Error('Could not create a room. Try again.');
-   this.peer.on('connection',conn=>{if(this.conn?.open){conn.on('open',()=>{conn.send({type:'full'});setTimeout(()=>conn.close(),400);});return;}this.attach(conn);});
+   this.peer.on('connection',conn=>{if(this.conn?.open&&Date.now()-this.lastSeen<6000){conn.on('open',()=>{conn.send({type:'full'});setTimeout(()=>conn.close(),400);});return;}
+    // The previous guest went silent (lost network, crashed tab): let them back in.
+    const stale=this.conn;this.attach(conn);try{stale?.close();}catch{}});
   }else{
    this.code=code;this.peer=await withTimeout(makePeer(null),12000,'Could not reach the multiplayer service. Check your connection and try again.');
    const conn=this.peer.connect(PREFIX+code,{reliable:true});
-   await withTimeout(new Promise((resolve,reject)=>{conn.once('open',resolve);this.peer.once('error',e=>reject(friendly(e)));conn.once('error',e=>reject(friendly(e)));}),15000,'Could not reach that room. Check the code, and make sure the host’s game is still open.').catch(e=>{this.peer.destroy();this.peer=null;throw e;});
+   await withTimeout(new Promise((resolve,reject)=>{conn.once('open',resolve);this.peer.once('error',e=>reject(friendly(e)));conn.once('error',e=>reject(friendly(e)));}),20000,'Could not reach that room. Check the code, and make sure the host’s game is still open.').catch(e=>{const answered=!!conn.peerConnection?.remoteDescription;this.peer.destroy();this.peer=null;throw answered?friendly({type:'negotiation-failed'}):e;});
    this.attach(conn);
   }
   this.peer.on('disconnected',()=>{if(!this.stopped&&!this.peer.destroyed)this.peer.reconnect();});
@@ -50,7 +56,7 @@ class PeerClient{
  }
  close(){if(this.stopped&&!this.peer)return;this.stopped=true;clearTimeout(this.timer);try{if(this.conn?.open)this.conn.send({type:'bye'});}catch{}const conn=this.conn,peer=this.peer;setTimeout(()=>{try{conn?.close();}catch{}try{peer?.destroy();}catch{}},150);this.conn=null;this.peer=null;this.role=null;this.pending=[];}
 }
-function friendly(e){if(e?.type==='peer-unavailable')return new Error('No room with that code is open. Check the code with your friend.');if(e?.type==='network'||e?.type==='server-error'||e?.type==='socket-error')return new Error('Could not reach the multiplayer service. Check your connection and try again.');if(e?.type==='browser-incompatible')return new Error('This browser does not support peer-to-peer play.');return e instanceof Error?e:new Error('Connection failed.');}
+function friendly(e){if(e?.type==='negotiation-failed'||e?.type==='webrtc')return new Error('Found the room, but your two networks blocked a direct connection. Try the same Wi-Fi, a phone hotspot, or turning off any VPN.');if(e?.type==='peer-unavailable')return new Error('No room with that code is open. Check the code with your friend.');if(e?.type==='network'||e?.type==='server-error'||e?.type==='socket-error')return new Error('Could not reach the multiplayer service. Check your connection and try again.');if(e?.type==='browser-incompatible')return new Error('This browser does not support peer-to-peer play.');return e instanceof Error?e:new Error('Connection failed.');}
 
 // Original same-origin HTTP relay (local server or Cloudflare Worker with a D1 database).
 class RelayClient {
