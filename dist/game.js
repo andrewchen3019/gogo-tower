@@ -579,7 +579,7 @@ function receiveCoop(result){
  }
  if(coop.role==='host'){
   if(peerId!==result.peerId){peerId=result.peerId;coop.ack=0;netEvents=[];partner=null;}
-  if(validPartner(result.state))partner=result.state;
+  if(validPartner(result.state)){partner=result.state;const seen=partner.eventAck||0;if(netEvents[0]?.id<=seen)netEvents=netEvents.filter(e=>e.id>seen);}
   if(!partner)return;
   for(const action of result.actions){if(action.seq<=coop.ack)continue;coop.ack=action.seq;if(action.floor!==floor||action.epoch!==worldEpoch)continue;handleGuestAction(action);}
   if(partner.epoch===worldEpoch&&health<=0&&partner.health<=0&&Date.now()>reviveGrace&&state!=='ended')finish(false);
